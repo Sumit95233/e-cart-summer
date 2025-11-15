@@ -1,0 +1,2343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>E-Cart Store</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8f8f8;
+        }
+        /* Custom scrollbar for better aesthetics */
+        ::-webkit-scrollbar {
+            width: 10px; /* Slightly wider for better visibility but still sleek */
+        }
+        ::-webkit-scrollbar-track {
+            background: #f0f0f0; /* Lighter track */
+            border-radius: 5px; /* Slightly less rounded for a modern feel */
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #a0a0a0; /* A professional medium gray */
+            border-radius: 5px;
+            border: 2px solid #f0f0f0; /* Border to create a subtle separation from the track */
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #707070; /* Darker gray on hover */
+            cursor: pointer;
+        }
+
+        /* Modal specific styles for smooth entry/exit */
+        .modal {
+            transition: opacity 0.3s ease-in-out, visibility 0.3s ease-in-out;
+        }
+        .modal-content {
+            transition: transform 0.3s cubic-bezier(0.25, 0.8, 0.25, 1), opacity 0.3s ease-in-out;
+        }
+        .modal.hidden {
+            opacity: 0;
+            visibility: hidden;
+        }
+        .modal.hidden .modal-content {
+            transform: translateY(20px) scale(0.98);
+            opacity: 0;
+        }
+        .modal:not(.hidden) .modal-content {
+            transform: translateY(0) scale(1);
+            opacity: 1;
+        }
+
+        /* Order tracking step styling */
+        .tracking-step.active .rounded-full {
+            background-color: #d1fae5; /* Tailwind green-100 */
+            color: #047857; /* Tailwind green-700 */
+            box-shadow: 0 0 0 4px rgba(4, 120, 87, 0.2); /* Light green shadow */
+        }
+        .tracking-step.active p:first-of-type {
+            font-weight: 600; /* semi-bold */
+            color: #1f2937; /* Tailwind gray-900 */
+        }
+        .tracking-step.completed .rounded-full {
+            background-color: #6ee7b7; /* Tailwind green-300 */
+            color: #047857; /* Tailwind green-700 */
+            box-shadow: 0 0 0 4px rgba(4, 120, 87, 0.4); /* Darker green shadow */
+        }
+        .tracking-step.completed p:first-of-type {
+            font-weight: 700; /* bold */
+            color: #047857; /* Tailwind green-700 */
+        }
+        .tracking-step:not(.active):not(.completed) .rounded-full {
+            background-color: #e5e7eb; /* Tailwind gray-200 */
+            color: #6b7280; /* Tailwind gray-500 */
+        }
+        .tracking-step:not(.active):not(.completed) p:first-of-type {
+            color: #6b7280; /* Tailwind gray-500 */
+        }
+
+        /* Custom message modal styles */
+        #custom-message-modal .modal-content {
+            max-width: 400px;
+        }
+
+        /* Payment option button active state */
+        .payment-option-btn.selected {
+            border-color: #047857; /* Teal-700 */
+            box-shadow: 0 4px 12px rgba(4, 120, 87, 0.2);
+            transform: translateY(-2px);
+        }
+
+        /* Loading spinner styles */
+        .spinner {
+            border: 4px solid rgba(255, 255, 255, 0.3);
+            border-top: 4px solid #fff;
+            border-radius: 50%;
+            width: 24px;
+            height: 24px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* New style to prevent body and html scrolling */
+        html.no-scroll, body.no-scroll {
+            overflow: hidden;
+        }
+        
+        /* New Styles for UI/UX enhancements */
+        .floating-chat-btn {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 1000;
+            transition: transform 0.3s ease-in-out;
+        }
+        .floating-chat-btn:hover {
+            transform: scale(1.1);
+        }
+        .add-to-cart-success {
+            animation: bounceIn 0.5s ease-in-out;
+        }
+        @keyframes bounceIn {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.2); }
+        }
+        .checkout-step-indicator {
+            height: 4px;
+            background-color: #e5e7eb;
+        }
+        .checkout-step-indicator.active {
+            background-color: #047857;
+        }
+        .checkout-step-dot {
+            width: 24px;
+            height: 24px;
+            background-color: #e5e7eb;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #6b7280;
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+        .checkout-step-dot.active {
+            background-color: #047857;
+            color: #ffffff;
+        }
+    </style>
+</head>
+<body class="flex flex-col min-h-screen">
+    <header class="bg-gray-800 text-white shadow-lg sticky top-0 z-50">
+        <div class="container mx-auto p-4 flex justify-between items-center flex-wrap">
+            <a href="#" class="text-3xl font-bold text-teal-400 hover:text-teal-300 transition-colors duration-300" id="home-link">E-Cart</a>
+            <nav class="flex items-center space-x-6">
+                <a href="#" id="nav-home-link" class="hover:text-teal-400 transition-colors duration-300">Home</a>
+                <a href="#" class="category-link hover:text-teal-400 transition-colors duration-300" data-category="clothes">Clothes</a>
+                <a href="#" class="category-link hover:text-teal-400 transition-colors duration-300" data-category="shoes">Shoes</a>
+                <a href="#" class="category-link hover:text-teal-400 transition-colors duration-300" data-category="accessories">Accessories</a>
+                <a href="#" class="category-link hover:text-teal-400 transition-colors duration-300" data-category="electronics">Electronics</a>
+                <a href="#orders-section" id="orders-nav-link" class="hover:text-teal-400 transition-colors duration-300">Orders</a>
+                <a href="#customer-support-section" id="customer-support-nav-link" class="hover:text-teal-400 transition-colors duration-300">Support</a>
+                <div class="relative">
+                    <button id="cart-button" class="relative hover:text-teal-400 transition-colors duration-300 p-2 rounded-full">
+                        <i class="fas fa-shopping-cart text-2xl"></i>
+                        <span id="cart-count" class="absolute -top-1 -right-1 bg-red-600 text-white text-xs font-bold rounded-full h-5 w-5 flex items-center justify-center">0</span>
+                    </button>
+                    <div id="cart-dropdown" class="hidden absolute right-0 mt-2 w-80 bg-white rounded-lg shadow-xl p-4 text-gray-900 border border-gray-200 z-50">
+                        <h3 class="text-lg font-semibold mb-3 border-b pb-2">Your Cart</h3>
+                        <div id="cart-items" class="space-y-3 max-h-60 overflow-y-auto pr-2">
+                            <p class="text-gray-500" id="empty-cart-message">Your cart is empty.</p>
+                        </div>
+                        <div class="border-t pt-3 mt-4 flex justify-between items-center">
+                            <span class="font-bold text-lg">Total:</span>
+                            <span id="cart-total" class="font-bold text-lg text-teal-600">₹0.00</span>
+                        </div>
+                        <button id="checkout-button" class="w-full bg-teal-600 text-white py-2 rounded-md mt-4 hover:bg-teal-700 transition-colors duration-300">Checkout</button>
+                    </div>
+                </div>
+                <button id="user-profile-button" class="relative hover:text-teal-400 transition-colors duration-300 p-2 rounded-full">
+                    <i class="fas fa-user-circle text-2xl"></i>
+                </button>
+                <button id="logout-button" class="bg-red-500 text-white px-3 py-1 rounded-md text-sm hover:bg-red-600 transition-colors duration-300 hidden">Logout</button>
+            </nav>
+        </div>
+    </header>
+
+    <main class="container mx-auto p-6 flex-grow">
+        <section id="auth-section" class="flex items-center justify-center min-h-screen px-4">
+            <div class="bg-white rounded-lg shadow-xl p-8 max-w-md w-full border-t-4 border-teal-500">
+                <h2 id="auth-title" class="text-3xl font-bold text-gray-800 mb-6 text-center">Login to E-Cart</h2>
+
+                <form id="login-form" class="space-y-4">
+                    <div>
+                        <label for="login-username" class="block text-gray-700 text-sm font-bold mb-2">Username/Email:</label>
+                        <input type="text" id="login-username" class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline focus:border-teal-500" required>
+                    </div>
+                    <div>
+                        <label for="login-password" class="block text-gray-700 text-sm font-bold mb-2">Password:</label>
+                        <input type="password" id="login-password" class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline focus:border-teal-500" required>
+                    </div>
+                    <button type="submit" class="w-full bg-teal-600 text-white py-3 rounded-md hover:bg-teal-700 transition-colors duration-300 font-semibold flex items-center justify-center">
+                        <span id="login-button-text">Login</span>
+                        <div id="login-spinner" class="spinner ml-2 hidden"></div>
+                    </button>
+                    <p id="login-status" class="text-center mt-3 text-sm"></p>
+                </form>
+
+                <form id="register-form" class="space-y-4 hidden">
+                    <div>
+                        <label for="register-username" class="block text-gray-700 text-sm font-bold mb-2">Username:</label>
+                        <input type="text" id="register-username" class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline focus:border-teal-500" required>
+                    </div>
+                    <div>
+                        <label for="register-email" class="block text-gray-700 text-sm font-bold mb-2">Email:</label>
+                        <input type="email" id="register-email" class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline focus:border-teal-500" required>
+                    </div>
+                    <div>
+                        <label for="register-password" class="block text-gray-700 text-sm font-bold mb-2">Password:</label>
+                        <input type="password" id="register-password" class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline focus:border-teal-500" required>
+                    </div>
+                    <div>
+                        <label for="register-confirm-password" class="block text-gray-700 text-sm font-bold mb-2">Confirm Password:</label>
+                        <input type="password" id="register-confirm-password" class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline focus:border-teal-500" required>
+                    </div>
+                    <button type="submit" class="w-full bg-teal-600 text-white py-3 rounded-md hover:bg-teal-700 transition-colors duration-300 font-semibold flex items-center justify-center">
+                        <span id="register-button-text">Register</span>
+                        <div id="register-spinner" class="spinner ml-2 hidden"></div>
+                    </button>
+                    <p id="register-status" class="text-center mt-3 text-sm"></p>
+                </form>
+
+                <form id="forgot-password-form" class="space-y-4 hidden">
+                    <div>
+                        <label for="forgot-email" class="block text-gray-700 text-sm font-bold mb-2">Enter your Email:</label>
+                        <input type="email" id="forgot-email" class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline focus:border-teal-500" required>
+                    </div>
+                    <button type="submit" class="w-full bg-teal-600 text-white py-3 rounded-md hover:bg-teal-700 transition-colors duration-300 font-semibold flex items-center justify-center">
+                        <span id="forgot-button-text">Reset Password</span>
+                        <div id="forgot-spinner" class="spinner ml-2 hidden"></div>
+                    </button>
+                    <p id="forgot-status" class="text-center mt-3 text-sm"></p>
+                </form>
+
+                <div class="flex justify-between items-center mt-6 text-sm">
+                    <button type="button" id="toggle-register" class="text-teal-600 hover:text-teal-800 transition-colors duration-300 focus:outline-none">
+                        New User? Register
+                    </button>
+                    <button type="button" id="toggle-forgot-password" class="text-teal-600 hover:text-teal-800 transition-colors duration-300 focus:outline-none">
+                        Forgot Password?
+                    </button>
+                    <button type="button" id="back-to-login" class="text-gray-600 hover:text-gray-800 transition-colors duration-300 focus:outline-none hidden">
+                        Back to Login
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <section id="hero-section" class="bg-gradient-to-r from-teal-500 to-teal-700 text-white rounded-lg p-8 mb-10 shadow-lg flex items-center justify-between flex-wrap md:flex-nowrap hidden">
+            <div class="md:w-1/2 mb-6 md:mb-0">
+                <h1 class="text-5xl font-extrabold mb-4 leading-tight">Discover the Latest Trends!</h1>
+                <p class="text-lg mb-6 opacity-90">Shop exclusive collections for clothes, shoes, accessories, and cutting-edge electronics.</p>
+                <button id="shop-now-button" class="bg-white text-teal-700 px-8 py-3 rounded-full text-lg font-semibold shadow-md hover:bg-gray-100 transform hover:scale-105 transition-all duration-300">
+                    Shop Now <i class="fas fa-arrow-right ml-2 text-lg"></i>
+                </button>
+            </div>
+            <div class="md:w-1/2 flex justify-center">
+                <img src="https://placehold.co/400x300/4CAF50/ffffff?text=Great+Deals" alt="Hero Image" class="rounded-lg shadow-xl transform rotate-3 hover:rotate-0 transition-transform duration-500">
+            </div>
+        </section>
+
+        <section id="categories-section" class="mb-10 hidden">
+            <h2 class="text-4xl font-bold text-gray-800 mb-8 text-center">Our Top Categories</h2>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
+                <a href="#" class="category-link group relative block rounded-xl overflow-hidden shadow-lg hover:shadow-xl transform hover:-translate-y-2 transition-all duration-300" data-category="clothes">
+                    <img src="https://placehold.co/600x400/FF5722/ffffff?text=Clothes" alt="Clothes Category" class="w-full h-48 object-cover group-hover:scale-105 transition-transform duration-500">
+                    <div class="absolute inset-0 bg-black bg-opacity-40 flex items-center justify-center p-4">
+                        <h3 class="text-3xl font-extrabold text-white text-center opacity-0 group-hover:opacity-100 transition-opacity duration-300">Clothes</h3>
+                    </div>
+                    <div class="absolute bottom-0 left-0 right-0 p-4 bg-gradient-to-t from-black to-transparent">
+                        <h3 class="text-2xl font-bold text-white">Clothes</h3>
+                    </div>
+                </a>
+                <a href="#" class="category-link group relative block rounded-xl overflow-hidden shadow-lg hover:shadow-xl transform hover:-translate-y-2 transition-all duration-300" data-category="shoes">
+                    <img src="https://placehold.co/600x400/2196F3/ffffff?text=Shoes" alt="Shoes Category" class="w-full h-48 object-cover group-hover:scale-105 transition-transform duration-500">
+                    <div class="absolute inset-0 bg-black bg-opacity-40 flex items-center justify-center p-4">
+                        <h3 class="text-3xl font-extrabold text-white text-center opacity-0 group-hover:opacity-100 transition-opacity duration-300">Shoes</h3>
+                    </div>
+                    <div class="absolute bottom-0 left-0 right-0 p-4 bg-gradient-to-t from-black to-transparent">
+                        <h3 class="text-2xl font-bold text-white">Shoes</h3>
+                    </div>
+                </a>
+                <a href="#" class="category-link group relative block rounded-xl overflow-hidden shadow-lg hover:shadow-xl transform hover:-translate-y-2 transition-all duration-300" data-category="accessories">
+                    <img src="https://placehold.co/600x400/9C27B0/ffffff?text=Accessories" alt="Accessories Category" class="w-full h-48 object-cover group-hover:scale-105 transition-transform duration-500">
+                    <div class="absolute inset-0 bg-black bg-opacity-40 flex items-center justify-center p-4">
+                        <h3 class="text-3xl font-extrabold text-white text-center opacity-0 group-hover:opacity-100 transition-opacity duration-300">Accessories</h3>
+                    </div>
+                    <div class="absolute bottom-0 left-0 right-0 p-4 bg-gradient-to-t from-black to-transparent">
+                        <h3 class="text-2xl font-bold text-white">Accessories</h3>
+                    </div>
+                </a>
+                <a href="#" class="category-link group relative block rounded-xl overflow-hidden shadow-lg hover:shadow-xl transform hover:-translate-y-2 transition-all duration-300" data-category="electronics">
+                    <img src="https://placehold.co/600x400/009688/ffffff?text=Electronics" alt="Electronics Category" class="w-full h-48 object-cover group-hover:scale-105 transition-transform duration-500">
+                    <div class="absolute inset-0 bg-black bg-opacity-40 flex items-center justify-center p-4">
+                        <h3 class="text-3xl font-extrabold text-white text-center opacity-0 group-hover:opacity-100 transition-opacity duration-300">Electronics</h3>
+                    </div>
+                    <div class="absolute bottom-0 left-0 right-0 p-4 bg-gradient-to-t from-black to-transparent">
+                        <h3 class="text-2xl font-bold text-white">Electronics</h3>
+                    </div>
+                </a>
+            </div>
+        </section>
+
+        <section id="product-listing-section" class="hidden">
+            <div id="mixed-products-section" class="mb-12 pt-12 product-category-section">
+                <h2 class="text-4xl font-bold text-gray-800 mb-8 text-center">Featured Products</h2>
+                <div id="mixed-products-container" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8">
+                    </div>
+            </div>
+
+            <div id="clothes-section" class="mb-12 pt-12 product-category-section hidden">
+                <h2 class="text-4xl font-bold text-gray-800 mb-8 text-center">Clothes Collection</h2>
+                <div id="clothes-products" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8">
+                    </div>
+            </div>
+
+            <div id="shoes-section" class="mb-12 pt-12 product-category-section hidden">
+                <h2 class="text-4xl font-bold text-gray-800 mb-8 text-center">Shoes Collection</h2>
+                <div id="shoes-products" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8">
+                    </div>
+            </div>
+
+            <div id="accessories-section" class="mb-12 pt-12 product-category-section hidden">
+                <h2 class="text-4xl font-bold text-gray-800 mb-8 text-center">Accessories Collection</h2>
+                <div id="accessories-products" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8">
+                    </div>
+            </div>
+
+            <div id="electronics-section" class="mb-12 pt-12 product-category-section hidden">
+                <h2 class="text-4xl font-bold text-gray-800 mb-8 text-center">Electronics Gadgets</h2>
+                <div id="electronics-products" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8">
+                    </div>
+            </div>
+        </section>
+
+        <section id="orders-section" class="hidden bg-white rounded-lg shadow-lg p-8 mt-10 border-t-4 border-teal-500">
+            <h2 class="text-3xl font-bold text-teal-700 mb-6 text-center">My Orders</h2>
+
+            <p id="no-orders-yet-message" class="text-lg text-gray-700 mb-6 text-center hidden">
+                You haven't placed any orders yet. Start shopping now! <i class="fas fa-smile-wink text-xl ml-2"></i>
+            </p>
+
+            <div id="orders-list" class="space-y-8">
+                </div>
+        </section>
+
+        <section id="customer-support-section" class="hidden bg-white rounded-lg shadow-lg p-8 mt-10 border-t-4 border-teal-500">
+            <h2 class="text-3xl font-bold text-teal-700 mb-6 text-center">Customer Support</h2>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-10">
+                <div>
+                    <h3 class="text-2xl font-bold text-gray-800 mb-4">Frequently Asked Questions (FAQs)</h3>
+                    <div class="space-y-4">
+                        <div class="faq-item border-b pb-2">
+                            <h4 class="font-semibold text-lg text-gray-700 mb-1 cursor-pointer hover:text-teal-600" data-faq-target="faq1">
+                                <i class="fas fa-plus-circle mr-2 text-teal-500 transition-transform duration-300"></i> What are your delivery options?
+                            </h4>
+                            <p id="faq1" class="text-gray-600 hidden pl-6 transition-all duration-300 ease-in-out">We offer standard delivery (3-7 business days) and express delivery (1-2 business days) for most locations.</p>
+                        </div>
+                        <div class="faq-item border-b pb-2">
+                            <h4 class="font-semibold text-lg text-gray-700 mb-1 cursor-pointer hover:text-teal-600" data-faq-target="faq2">
+                                <i class="fas fa-plus-circle mr-2 text-teal-500 transition-transform duration-300"></i> How can I track my order?
+                            </h4>
+                            <p id="faq2" class="text-gray-600 hidden pl-6 transition-all duration-300 ease-in-out">You can track your order by visiting the "My Orders" section and clicking on the tracking number associated with your purchase.</p>
+                        </div>
+                        <div class="faq-item border-b pb-2">
+                            <h4 class="font-semibold text-lg text-gray-700 mb-1 cursor-pointer hover:text-teal-600" data-faq-target="faq3">
+                                <i class="fas fa-plus-circle mr-2 text-teal-500 transition-transform duration-300"></i> What is your return policy?
+                            </h4>
+                            <p id="faq3" class="text-gray-600 hidden pl-6 transition-all duration-300 ease-in-out">We offer a 30-day return policy for most items, provided they are unused and in their original packaging. Please see our full returns policy for more details.</p>
+                        </div>
+                        <div class="faq-item">
+                            <h4 class="font-semibold text-lg text-gray-700 mb-1 cursor-pointer hover:text-teal-600" data-faq-target="faq4">
+                                <i class="fas fa-plus-circle mr-2 text-teal-500 transition-transform duration-300"></i> How do I contact customer service?
+                            </h4>
+                            <p id="faq4" class="text-gray-600 hidden pl-6 transition-all duration-300 ease-in-out">You can reach us via the contact form on this page, or use our live chat feature for immediate assistance during business hours.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <h3 class="text-2xl font-bold text-gray-800 mb-4">Get in Touch</h3>
+
+                    <div class="mb-8 p-6 bg-teal-50 rounded-lg shadow-inner">
+                        <h4 class="text-xl font-semibold text-teal-800 mb-3"><i class="fas fa-comments mr-2"></i> Live Chat</h4>
+                        <p class="text-gray-700 mb-4">Chat with our support team instantly for quick assistance.</p>
+                        <button id="start-chat-btn" class="bg-teal-600 text-white px-6 py-3 rounded-full text-lg font-semibold hover:bg-teal-700 transition-colors duration-300">
+                            Start Live Chat
+                        </button>
+                        <p id="chat-status" class="mt-3 text-sm text-gray-600 hidden">Connecting you with a representative...</p>
+                        <div id="chat-window" class="hidden mt-4 border border-gray-300 rounded-lg p-3 bg-white flex flex-col" style="height: 300px;">
+                            <div class="chat-messages-container flex-grow overflow-y-auto pr-2">
+                                </div>
+                            <div class="mt-2 flex border-t pt-2">
+                                <input type="text" placeholder="Type your message..." class="flex-grow border border-gray-300 rounded-md p-2 text-sm focus:outline-none focus:ring-1 focus:ring-teal-500" id="chat-input">
+                                <button class="ml-2 bg-teal-600 text-white px-4 py-2 rounded-md hover:bg-teal-700 transition-colors duration-300" id="send-chat-msg-btn">Send</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mb-8 p-6 bg-blue-50 rounded-lg shadow-inner">
+                        <h4 class="text-xl font-semibold text-blue-800 mb-3"><i class="fas fa-phone mr-2"></i> Call Us</h4>
+                        <p class="text-gray-700 mb-4">Prefer to talk? Give us a call!</p>
+                        <a href="tel:+918102985206" class="inline-block bg-blue-600 text-white px-6 py-3 rounded-full text-lg font-semibold hover:bg-blue-700 transition-colors duration-300">
+                            <i class="fas fa-phone-alt mr-2"></i> +91 8102985206
+                        </a>
+                    </div>
+
+                    <div class="p-6 bg-gray-50 rounded-lg shadow-inner">
+                        <h4 class="text-xl font-semibold text-gray-800 mb-3"><i class="fas fa-envelope mr-2"></i> Send Us a Message</h4>
+                        <form id="contact-form" class="space-y-4">
+                            <div>
+                                <label for="contact-name" class="block text-gray-700 text-sm font-bold mb-2">Your Name:</label>
+                                <input type="text" id="contact-name" class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline focus:border-teal-500" required>
+                            </div>
+                            <div>
+                                <label for="contact-email" class="block text-gray-700 text-sm font-bold mb-2">Your Email:</label>
+                                <input type="email" id="contact-email" class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline focus:border-teal-500" required>
+                            </div>
+                            <div>
+                                <label for="contact-message" class="block text-gray-700 text-sm font-bold mb-2">Message:</label>
+                                <textarea id="contact-message" rows="4" class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline focus:border-teal-500" required></textarea>
+                            </div>
+                            <button type="submit" class="w-full bg-teal-600 text-white py-3 rounded-md hover:bg-teal-700 transition-colors duration-300 font-semibold flex items-center justify-center">
+                                <span id="contact-button-text">Send Message</span>
+                                <div id="contact-spinner" class="spinner ml-2 hidden"></div>
+                            </button>
+                            <p id="contact-form-status" class="text-center mt-3 hidden"></p>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="bg-gray-800 text-white py-8 mt-10">
+        <div class="container mx-auto px-6 text-center">
+            <div class="flex justify-center space-x-6 mb-6">
+                <a href="https://www.instagram.com/_sumit__1107/" target="_blank" rel="noopener noreferrer" class="text-gray-400 hover:text-teal-400 transition-colors duration-300"><i class="fab fa-instagram text-2xl"></i></a>
+                <a href="https://www.linkedin.com/in/sumit-raj-29402828b" target="_blank" rel="noopener noreferrer" class="text-gray-400 hover:text-teal-400 transition-colors duration-300"><i class="fab fa-linkedin-in text-2xl"></i></a>
+            </div>
+            <p class="text-gray-400">&copy; 2025 E-Cart. All rights reserved.</p>
+            <p class="text-gray-400 text-sm mt-2">Designed by SMP by ELITE CODERS</p>
+        </div>
+    </footer>
+
+    <div id="checkout-modal" class="modal fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center p-4 z-50 hidden">
+        <div class="modal-content bg-white rounded-lg shadow-2xl p-8 max-w-lg w-full relative transform scale-95 opacity-0">
+            <button id="close-modal-button" class="absolute top-4 right-4 text-gray-500 hover:text-gray-800 text-2xl">
+                <i class="fas fa-times-circle"></i>
+            </button>
+            <h2 class="text-3xl font-bold text-gray-800 mb-6 text-center">Complete Your Order</h2>
+            
+            <div class="mb-6">
+                <div class="flex justify-between items-center mb-2">
+                    <div id="step-1-dot" class="checkout-step-dot active"><i class="fas fa-wallet"></i></div>
+                    <div class="flex-grow checkout-step-indicator active"></div>
+                    <div id="step-2-dot" class="checkout-step-dot"><i class="fas fa-clipboard-check"></i></div>
+                </div>
+                <div class="flex justify-between text-xs sm:text-sm font-semibold text-gray-600 -mx-2">
+                    <p class="text-center w-1/2 text-teal-700">Payment</p>
+                    <p class="text-center w-1/2">Review & Place</p>
+                </div>
+            </div>
+
+            <div id="step-1-content">
+                <div class="mb-6 text-center">
+                    <p class="text-lg font-semibold text-gray-700">Order Total: <span id="modal-cart-total" class="text-teal-600">₹0.00</span></p>
+                </div>
+                
+                <h3 class="text-xl font-semibold text-gray-800 mb-4">Choose Payment Method</h3>
+                
+                <div class="space-y-4">
+                    <button class="payment-option-btn w-full flex items-center p-4 border border-gray-300 rounded-lg shadow-sm hover:shadow-md hover:border-teal-500 transition-all duration-200" data-method="cod">
+                        <i class="fas fa-handshake text-2xl text-teal-600 mr-4"></i>
+                        <span class="text-lg font-medium text-gray-800">Cash on Delivery (COD)</span>
+                    </button>
+                    
+                    <button class="payment-option-btn w-full flex items-center p-4 border border-gray-300 rounded-lg shadow-sm hover:shadow-md hover:border-teal-500 transition-all duration-200" data-method="upi">
+                        <i class="fas fa-qrcode text-2xl text-green-600 mr-4"></i>
+                        <span class="text-lg font-medium text-gray-800">UPI Payment</span>
+                    </button>
+                    
+                    <button class="payment-option-btn w-full flex items-center p-4 border border-gray-300 rounded-lg shadow-sm hover:shadow-md hover:border-teal-500 transition-all duration-200" data-method="card">
+                        <i class="fas fa-credit-card text-2xl text-blue-600 mr-4"></i>
+                        <span class="text-lg font-medium text-gray-800">Credit/Debit Card</span>
+                    </button>
+                </div>
+                
+                <button id="next-step-button" class="w-full bg-gray-500 text-white py-3 rounded-md mt-6 hover:bg-gray-600 transition-colors duration-300 font-semibold" disabled>
+                    Next Step
+                </button>
+            </div>
+
+            <div id="step-2-content" class="hidden">
+                <h3 class="text-xl font-semibold text-gray-800 mb-4 text-center">Review Your Order</h3>
+                <div id="review-order-summary" class="max-h-60 overflow-y-auto pr-2 space-y-4 mb-6">
+                    </div>
+                <div class="border-t pt-4 flex justify-between items-center">
+                    <span class="font-bold text-xl text-gray-800">Final Total:</span>
+                    <span id="final-total" class="font-bold text-xl text-teal-600">₹0.00</span>
+                </div>
+                <p id="selected-payment-method-display" class="mt-2 text-sm text-gray-600 text-center"></p>
+
+                <div id="payment-forms-container" class="mt-6 border-t pt-6 max-h-60 overflow-y-auto pr-2">
+                    <div id="cod-form" class="payment-form hidden">
+                        <p class="text-gray-700 mb-4 text-center">You will pay <span class="font-bold text-teal-600" id="cod-total-display">₹0.00</span> upon delivery.</p>
+                        <button class="confirm-payment-btn w-full bg-teal-600 text-white py-3 rounded-md hover:bg-teal-700 transition-colors duration-300 flex items-center justify-center" data-method="cod">
+                            <span id="cod-button-text">Confirm COD Order</span>
+                            <div id="cod-spinner" class="spinner ml-2 hidden"></div>
+                        </button>
+                    </div>
+
+                    <div id="upi-form" class="payment-form hidden">
+                        <div class="mb-4">
+                            <label for="upi-id" class="block text-gray-700 text-sm font-bold mb-2">Enter your UPI ID:</label>
+                            <input type="text" id="upi-id" class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline focus:border-teal-500" placeholder="e.g., yourname@bankname" required>
+                        </div>
+                        <div class="mb-4 text-center">
+                            <p class="text-gray-700 text-sm mb-2">Or scan this QR code:</p>
+                            <img src="qrcode.jpeg" alt="UPI QR Code" class="mx-auto rounded-md border border-gray-300 p-2 w-36 h-36" >
+                            <p class="text-xs text-gray-500 mt-2">Open your UPI app and scan to pay.</p>
+                        </div>
+                        <button class="confirm-payment-btn w-full bg-teal-600 text-white py-3 rounded-md hover:bg-teal-700 transition-colors duration-300 flex items-center justify-center" data-method="upi">
+                            <span id="upi-button-text">Pay <span id="upi-total-display">₹0.00</span> with UPI</span>
+                            <div id="upi-spinner" class="spinner ml-2 hidden"></div>
+                        </button>
+                    </div>
+
+                    <div id="card-form" class="payment-form hidden">
+                        <div class="mb-4">
+                            <label for="card-number" class="block text-gray-700 text-sm font-bold mb-2">Card Number:</label>
+                            <input type="text" id="card-number" class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline focus:border-teal-500" placeholder="XXXX XXXX XXXX XXXX" inputmode="numeric" pattern="[0-9]*" maxlength="19" required>
+                        </div>
+                        <div class="mb-4">
+                            <label for="card-holder-name" class="block text-gray-700 text-sm font-bold mb-2">Card Holder Name:</label>
+                            <input type="text" id="card-holder-name" class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline focus:border-teal-500" placeholder="FULL NAME" required>
+                        </div>
+                        <div class="flex flex-wrap -mx-2 mb-4">
+                            <div class="w-1/2 px-2">
+                                <label for="expiry-month" class="block text-gray-700 text-sm font-bold mb-2">Expiry Month:</label>
+                                <select id="expiry-month" class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline focus:border-teal-500" required>
+                                    <option value="">MM</option>
+                                    <option value="01">01 - January</option>
+                                    <option value="02">02 - February</option>
+                                    <option value="03">03 - March</option>
+                                    <option value="04">04 - April</option>
+                                    <option value="05">05 - May</option>
+                                    <option value="06">06 - June</option>
+                                    <option value="07">07 - July</option>
+                                    <option value="08">08 - August</option>
+                                    <option value="09">09 - September</option>
+                                    <option value="10">10 - October</option>
+                                    <option value="11">11 - November</option>
+                                    <option value="12">12 - December</option>
+                                </select>
+                            </div>
+                            <div class="w-1/2 px-2">
+                                <label for="expiry-year" class="block text-gray-700 text-sm font-bold mb-2">Expiry Year:</label>
+                                <select id="expiry-year" class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline focus:border-teal-500" required>
+                                    <option value="">YYYY</option>
+                                    </select>
+                            </div>
+                        </div>
+                        <div class="mb-4">
+                            <label for="cvv" class="block text-gray-700 text-sm font-bold mb-2">CVV:</label>
+                            <input type="text" id="cvv" class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline focus:border-teal-500" placeholder="XXX" inputmode="numeric" pattern="[0-9]*" maxlength="4" required>
+                        </div>
+                        <button class="confirm-payment-btn w-full bg-teal-600 text-white py-3 rounded-md hover:bg-teal-700 transition-colors duration-300 flex items-center justify-center" data-method="card">
+                            <span id="card-button-text">Pay <span id="card-total-display">₹0.00</span> with Card</span>
+                            <div id="card-spinner" class="spinner ml-2 hidden"></div>
+                        </button>
+                    </div>
+                </div>
+                <p id="payment-error-message" class="text-center text-red-500 mt-4 hidden"></p>
+                <div class="flex justify-between mt-6">
+                    <button id="back-to-step-1" class="bg-gray-300 text-gray-800 py-2 px-4 rounded-md hover:bg-gray-400 transition-colors duration-300">
+                        <i class="fas fa-arrow-left mr-2"></i> Back
+                    </button>
+                    </div>
+            </div>
+        </div>
+    </div>
+
+
+    <div id="product-detail-modal" class="modal fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center p-4 z-50 hidden">
+        <div class="modal-content bg-white rounded-lg shadow-2xl p-8 max-w-2xl w-full relative transform scale-95 opacity-0">
+            <button id="close-product-modal-button" class="absolute top-4 right-4 text-gray-500 hover:text-gray-800 text-2xl">
+                <i class="fas fa-times-circle"></i>
+            </button>
+            <div class="flex flex-col md:flex-row gap-6 items-start">
+                <div class="md:w-1/2 flex flex-col items-center">
+                    <img id="product-modal-image" src="" alt="Product Image" class="w-full h-auto max-h-80 object-contain rounded-md shadow-lg mb-4">
+                    <div id="product-thumbnails-container" class="flex flex-wrap justify-center gap-2">
+                        </div>
+                </div>
+                <div class="md:w-1/2 text-center md:text-left">
+                    <h2 id="product-modal-name" class="text-3xl font-bold text-gray-900 mb-2"></h2>
+                    <div class="flex items-center justify-center md:justify-start mb-3">
+                        <div id="product-modal-stars" class="text-yellow-400 text-xl mr-2">
+                            </div>
+                        <span id="product-modal-reviews-count" class="text-gray-600 text-sm"></span>
+                    </div>
+                    <p id="product-modal-description" class="text-gray-700 mb-4"></p>
+                    <div class="flex items-baseline justify-center md:justify-start mb-4">
+                        <span id="product-modal-price" class="text-3xl font-bold text-teal-600 mr-2"></span>
+                        <span id="product-modal-original-price" class="text-gray-500 line-through text-lg mr-2"></span>
+                        <span id="product-modal-discount" class="text-red-600 font-bold text-sm"></span>
+                    </div>
+                    <div class="flex items-center justify-center md:justify-start space-x-3 mb-6">
+                        <label for="product-modal-qty-select" class="text-gray-700 text-lg font-medium">Quantity:</label>
+                        <select id="product-modal-qty-select" class="border border-gray-300 rounded-md p-2 text-md focus:outline-none focus:ring-2 focus:ring-teal-500">
+                            <option value="1">1</option>
+                            <option value="2">2</option>
+                            <option value="3">3</option>
+                            <option value="4">4</option>
+                            <option value="5">5</option>
+                        </select>
+                    </div>
+                    <button id="product-modal-add-to-cart-btn" class="add-to-cart-btn w-full bg-teal-600 text-white py-3 rounded-md hover:bg-teal-700 transition-colors duration-300 flex items-center justify-center text-lg font-semibold">
+                        <i class="fas fa-cart-plus mr-3"></i> Add to Cart
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="custom-message-modal" class="modal fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center p-4 z-50 hidden">
+        <div class="modal-content bg-white rounded-lg shadow-2xl p-8 max-w-sm w-full relative transform scale-95 opacity-0 text-center">
+            <h3 id="message-modal-title" class="text-2xl font-bold text-gray-800 mb-4"></h3>
+            <p id="message-modal-content" class="text-gray-700 mb-6"></p>
+            <button id="message-modal-close-btn" class="bg-teal-600 text-white px-6 py-2 rounded-md hover:bg-teal-700 transition-colors duration-300 font-semibold">
+                OK
+            </button>
+        </div>
+    </div>
+
+    <button id="floating-chat-button" class="floating-chat-btn bg-teal-600 text-white p-4 rounded-full shadow-lg">
+        <i class="fas fa-comments text-2xl"></i>
+    </button>
+
+
+    <script>
+        // Ensure all DOM-related operations run after the document is fully loaded
+        document.addEventListener('DOMContentLoaded', () => {
+            console.log("Script execution started."); // Debugging: Confirm script starts
+
+            // --- User Authentication (Simulated) ---
+            let currentUser = JSON.parse(localStorage.getItem('ecartCurrentUser')); // Load logged-in user
+            const users = JSON.parse(localStorage.getItem('ecartUsers')) || {}; // Store registered users
+
+            // Auth Page Elements
+            const authSection = document.getElementById('auth-section');
+            const authTitle = document.getElementById('auth-title');
+            const loginForm = document.getElementById('login-form');
+            const registerForm = document.getElementById('register-form');
+            const forgotPasswordForm = document.getElementById('forgot-password-form');
+            const loginStatus = document.getElementById('login-status');
+            const registerStatus = document.getElementById('register-status');
+            const forgotStatus = document.getElementById('forgot-status');
+            const toggleRegisterBtn = document.getElementById('toggle-register');
+            const toggleForgotPasswordBtn = document.getElementById('toggle-forgot-password');
+            const backToLoginBtn = document.getElementById('back-to-login');
+            const userProfileButton = document.getElementById('user-profile-button');
+            const logoutButton = document.getElementById('logout-button');
+            const header = document.querySelector('header'); // Get the header element
+
+            // Form inputs
+            const loginUsernameInput = document.getElementById('login-username');
+            const loginPasswordInput = document.getElementById('login-password');
+            const registerUsernameInput = document.getElementById('register-username');
+            const registerEmailInput = document.getElementById('register-email');
+            const registerPasswordInput = document.getElementById('register-password');
+            const registerConfirmPasswordInput = document.getElementById('register-confirm-password');
+            const forgotEmailInput = document.getElementById('forgot-email');
+
+            // Loading spinners for auth forms
+            const loginSpinner = document.getElementById('login-spinner');
+            const loginButtonText = document.getElementById('login-button-text');
+            const registerSpinner = document.getElementById('register-spinner');
+            const registerButtonText = document.getElementById('register-button-text');
+            const forgotSpinner = document.getElementById('forgot-spinner');
+            const forgotButtonText = document.getElementById('forgot-button-text');
+            const contactSpinner = document.getElementById('contact-spinner');
+            const contactButtonText = document.getElementById('contact-button-text');
+
+
+            // --- Custom Message Modal ---
+            const customMessageModal = document.getElementById('custom-message-modal');
+            const messageModalTitle = document.getElementById('message-modal-title');
+            const messageModalContent = document.getElementById('message-modal-content');
+            const messageModalCloseBtn = document.getElementById('message-modal-close-btn');
+
+            function showCustomMessage(title, message) {
+                messageModalTitle.textContent = title;
+                messageModalContent.textContent = message;
+                customMessageModal.classList.remove('hidden');
+                document.documentElement.classList.add('no-scroll'); // Add no-scroll to html
+                document.body.classList.add('no-scroll'); // Add no-scroll to body
+                setTimeout(() => {
+                    customMessageModal.querySelector('.modal-content').classList.remove('scale-95', 'opacity-0');
+                    customMessageModal.querySelector('.modal-content').classList.add('scale-100', 'opacity-100');
+                }, 10);
+            }
+
+            function hideCustomMessage() {
+                customMessageModal.querySelector('.modal-content').classList.add('scale-95', 'opacity-0');
+                customMessageModal.querySelector('.modal-content').classList.remove('scale-100', 'opacity-100');
+                setTimeout(() => {
+                    customMessageModal.classList.add('hidden');
+                    document.documentElement.classList.remove('no-scroll'); // Remove no-scroll from html
+                    document.body.classList.remove('no-scroll'); // Remove no-scroll from body
+                }, 300);
+            }
+            messageModalCloseBtn.addEventListener('click', hideCustomMessage);
+            customMessageModal.addEventListener('click', (event) => {
+                if (event.target === customMessageModal) {
+                    hideCustomMessage();
+                }
+            });
+            // --- End Custom Message Modal ---
+
+
+            function showAuthForm(formToShow) {
+                loginForm.classList.add('hidden');
+                registerForm.classList.add('hidden');
+                forgotPasswordForm.classList.add('hidden');
+                toggleRegisterBtn.classList.add('hidden');
+                toggleForgotPasswordBtn.classList.add('hidden');
+                backToLoginBtn.classList.add('hidden');
+                loginStatus.textContent = '';
+                registerStatus.textContent = '';
+                forgotStatus.textContent = '';
+
+                // Reset validation styles
+                [loginUsernameInput, loginPasswordInput, registerUsernameInput, registerEmailInput, registerPasswordInput, registerConfirmPasswordInput, forgotEmailInput].forEach(input => {
+                    input.classList.remove('border-red-500', 'focus:border-red-500');
+                });
+
+                if (formToShow === 'login') {
+                    authTitle.textContent = 'Login to E-Cart';
+                    loginForm.classList.remove('hidden');
+                    toggleRegisterBtn.classList.remove('hidden');
+                    toggleForgotPasswordBtn.classList.remove('hidden');
+                } else if (formToShow === 'register') {
+                    authTitle.textContent = 'Register for E-Cart';
+                    registerForm.classList.remove('hidden');
+                    backToLoginBtn.classList.remove('hidden');
+                } else if (formToShow === 'forgot') {
+                    authTitle.textContent = 'Forgot Password';
+                    forgotPasswordForm.classList.remove('hidden');
+                    backToLoginBtn.classList.remove('hidden');
+                }
+            }
+
+            toggleRegisterBtn.addEventListener('click', () => showAuthForm('register'));
+            toggleForgotPasswordBtn.addEventListener('click', () => showAuthForm('forgot'));
+            backToLoginBtn.addEventListener('click', () => showAuthForm('login'));
+            userProfileButton.addEventListener('click', (event) => {
+                event.preventDefault();
+                if (currentUser) {
+                    showCustomMessage("Welcome Back!", `Hello, ${currentUser.username}! You are already logged in.`);
+                } else {
+                    showAuthPage();
+                }
+            });
+
+            logoutButton.addEventListener('click', () => {
+                currentUser = null;
+                localStorage.removeItem('ecartCurrentUser');
+                updateAuthUI();
+                showAuthPage(); // Redirect to login page after logout
+                showCustomMessage("Logged Out", "You have been successfully logged out.");
+            });
+
+
+            loginForm.addEventListener('submit', (event) => {
+                event.preventDefault();
+                const username = loginUsernameInput.value.trim();
+                const password = loginPasswordInput.value;
+
+                loginSpinner.classList.remove('hidden');
+                loginButtonText.classList.add('hidden');
+                loginStatus.textContent = '';
+                loginUsernameInput.classList.remove('border-red-500', 'focus:border-red-500');
+                loginPasswordInput.classList.remove('border-red-500', 'focus:border-red-500');
+
+
+                setTimeout(() => {
+                    if (users[username] && users[username].password === password) {
+                        currentUser = { username: username, email: users[username].email };
+                        localStorage.setItem('ecartCurrentUser', JSON.stringify(currentUser));
+                        loginStatus.textContent = 'Login successful!';
+                        loginStatus.className = 'text-center mt-3 text-sm text-green-600';
+                        loginSpinner.classList.add('hidden');
+                        loginButtonText.classList.remove('hidden');
+                        setTimeout(() => {
+                            showDashboardHome(); // Redirect to main shopping page
+                            updateAuthUI();
+                        }, 500);
+                    } else {
+                        loginStatus.textContent = 'Invalid username or password.';
+                        loginStatus.className = 'text-center mt-3 text-sm text-red-600';
+                        if (!users[username]) {
+                            loginUsernameInput.classList.add('border-red-500', 'focus:border-red-500');
+                        } else {
+                            loginPasswordInput.classList.add('border-red-500', 'focus:border-red-500');
+                        }
+                        loginSpinner.classList.add('hidden');
+                        loginButtonText.classList.remove('hidden');
+                    }
+                }, 1000);
+            });
+
+            registerForm.addEventListener('submit', (event) => {
+                event.preventDefault();
+                const username = registerUsernameInput.value.trim();
+                const email = registerEmailInput.value.trim();
+                const password = registerPasswordInput.value;
+                const confirmPassword = registerConfirmPasswordInput.value;
+
+                registerSpinner.classList.remove('hidden');
+                registerButtonText.classList.add('hidden');
+                registerStatus.textContent = '';
+                [registerUsernameInput, registerEmailInput, registerPasswordInput, registerConfirmPasswordInput].forEach(input => {
+                    input.classList.remove('border-red-500', 'focus:border-red-500');
+                });
+
+                setTimeout(() => {
+                    if (password !== confirmPassword) {
+                        registerStatus.textContent = 'Passwords do not match.';
+                        registerStatus.className = 'text-center mt-3 text-sm text-red-600';
+                        registerPasswordInput.classList.add('border-red-500', 'focus:border-red-500');
+                        registerConfirmPasswordInput.classList.add('border-red-500', 'focus:border-red-500');
+                        registerSpinner.classList.add('hidden');
+                        registerButtonText.classList.remove('hidden');
+                        return;
+                    }
+                    if (users[username]) {
+                        registerStatus.textContent = 'Username already exists.';
+                        registerStatus.className = 'text-center mt-3 text-sm text-red-600';
+                        registerUsernameInput.classList.add('border-red-500', 'focus:border-red-500');
+                        registerSpinner.classList.add('hidden');
+                        registerButtonText.classList.remove('hidden');
+                        return;
+                    }
+                    if (Object.values(users).some(user => user.email === email)) {
+                        registerStatus.textContent = 'Email already registered.';
+                        registerStatus.className = 'text-center mt-3 text-sm text-red-600';
+                        registerEmailInput.classList.add('border-red-500', 'focus:border-red-500');
+                        registerSpinner.classList.add('hidden');
+                        registerButtonText.classList.remove('hidden');
+                        return;
+                    }
+
+                    users[username] = { password, email };
+                    localStorage.setItem('ecartUsers', JSON.stringify(users));
+                    registerStatus.textContent = 'Registration successful! Please login.';
+                    registerStatus.className = 'text-center mt-3 text-sm text-green-600';
+                    registerForm.reset();
+                    registerSpinner.classList.add('hidden');
+                    registerButtonText.classList.remove('hidden');
+                    setTimeout(() => showAuthForm('login'), 1500);
+                }, 1000);
+            });
+
+            forgotPasswordForm.addEventListener('submit', (event) => {
+                event.preventDefault();
+                const email = forgotEmailInput.value.trim();
+
+                forgotSpinner.classList.remove('hidden');
+                forgotButtonText.classList.add('hidden');
+                forgotStatus.textContent = '';
+                forgotEmailInput.classList.remove('border-red-500', 'focus:border-red-500');
+
+                setTimeout(() => {
+                    const userFound = Object.values(users).find(user => user.email === email);
+
+                    if (userFound) {
+                        forgotStatus.textContent = 'If an account with that email exists, a password reset link has been sent.';
+                        forgotStatus.className = 'text-center mt-3 text-sm text-green-600';
+                        forgotPasswordForm.reset();
+                    } else {
+                        forgotStatus.textContent = 'No account found with that email.';
+                        forgotStatus.className = 'text-center mt-3 text-sm text-red-600';
+                        forgotEmailInput.classList.add('border-red-500', 'focus:border-red-500');
+                    }
+                    forgotSpinner.classList.add('hidden');
+                    forgotButtonText.classList.remove('hidden');
+                }, 1000);
+            });
+
+            function updateAuthUI() {
+                if (currentUser) {
+                    // When logged in, hide user profile icon and show logout
+                    userProfileButton.classList.add('hidden');
+                    logoutButton.classList.remove('hidden');
+                } else {
+                    // When logged out, show user profile icon and hide logout
+                    userProfileButton.classList.remove('hidden');
+                    logoutButton.classList.add('hidden');
+                }
+            }
+            // --- End User Authentication ---
+
+
+            // Cart functionality using JavaScript
+            let cart = [];
+            // Retrieve all user orders from localStorage, if any
+            let userOrders = JSON.parse(localStorage.getItem('ecartUserOrders')) || [];
+
+            // Get DOM elements
+            const cartButton = document.getElementById('cart-button');
+            const cartDropdown = document.getElementById('cart-dropdown');
+            const cartCountSpan = document.getElementById('cart-count');
+            const cartItemsContainer = document.getElementById('cart-items');
+            const cartTotalSpan = document.getElementById('cart-total');
+            const emptyCartMessage = document.getElementById('empty-cart-message');
+            const checkoutButton = document.getElementById('checkout-button');
+            const ordersNavLink = document.getElementById('orders-nav-link');
+            const shopNowButton = document.getElementById('shop-now-button');
+
+            const heroSection = document.getElementById('hero-section');
+            const categoriesSection = document.getElementById('categories-section');
+            const productListingSection = document.getElementById('product-listing-section');
+            const productCategorySections = document.querySelectorAll('.product-category-section');
+            const categoryLinks = document.querySelectorAll('.category-link');
+            const homeLink = document.getElementById('home-link');
+            const navHomeLink = document.getElementById('nav-home-link'); // New Home nav link
+
+            // Product containers for dynamic rendering
+            const clothesProductsContainer = document.getElementById('clothes-products');
+            const shoesProductsContainer = document.getElementById('shoes-products');
+            const accessoriesProductsContainer = document.getElementById('accessories-products');
+            const electronicsProductsContainer = document.getElementById('electronics-products');
+            const mixedProductsContainer = document.getElementById('mixed-products-container'); // Container for home products
+
+
+            // Checkout Modal elements
+            const checkoutModal = document.getElementById('checkout-modal');
+            const closeModalButton = document.getElementById('close-modal-button');
+            const modalCartTotalSpan = document.getElementById('modal-cart-total');
+            const paymentOptionButtons = document.querySelectorAll('.payment-option-btn');
+            const paymentFormsContainer = document.getElementById('payment-forms-container');
+            const codForm = document.getElementById('cod-form');
+            const upiForm = document.getElementById('upi-form');
+            const cardForm = document.getElementById('card-form');
+            const confirmPaymentButtons = document.querySelectorAll('.confirm-payment-btn');
+            const paymentErrorMessage = document.getElementById('payment-error-message');
+            
+            // New UI/UX elements
+            const nextStepButton = document.getElementById('next-step-button');
+            const backToStep1Button = document.getElementById('back-to-step-1');
+            const step1Content = document.getElementById('step-1-content');
+            const step2Content = document.getElementById('step-2-content');
+            const step1Dot = document.getElementById('step-1-dot');
+            const step2Dot = document.getElementById('step-2-dot');
+            const reviewOrderSummary = document.getElementById('review-order-summary');
+            const finalTotalDisplay = document.getElementById('final-total');
+            const selectedPaymentMethodDisplay = document.getElementById('selected-payment-method-display');
+            let selectedPaymentMethod = null;
+
+            // Specific payment form fields
+            const codTotalDisplay = document.getElementById('cod-total-display');
+            const upiIdInput = document.getElementById('upi-id');
+            const upiTotalDisplay = document.getElementById('upi-total-display');
+            const cardNumberInput = document.getElementById('card-number');
+            const cardHolderNameInput = document.getElementById('card-holder-name');
+            const expiryMonthSelect = document.getElementById('expiry-month');
+            const expiryYearSelect = document.getElementById('expiry-year');
+            const cvvInput = document.getElementById('cvv');
+            const cardTotalDisplay = document.getElementById('card-total-display');
+
+            // Payment button texts and spinners
+            const codButtonText = document.getElementById('cod-button-text');
+            const codSpinner = document.getElementById('cod-spinner');
+            const upiButtonText = document.getElementById('upi-button-text');
+            const upiSpinner = document.getElementById('upi-spinner');
+            const cardButtonText = document.getElementById('card-button-text');
+            const cardSpinner = document.getElementById('card-spinner');
+
+
+            // Orders List elements
+            const ordersSection = document.getElementById('orders-section');
+            const noOrdersYetMessage = document.getElementById('no-orders-yet-message');
+            const ordersListContainer = document.getElementById('orders-list');
+
+            // Product Detail Modal elements
+            const productDetailModal = document.getElementById('product-detail-modal');
+            const closeProductModalButton = document.getElementById('close-product-modal-button');
+            const productModalImage = document.getElementById('product-modal-image');
+            const productModalName = document.getElementById('product-modal-name');
+            const productModalDescription = document.getElementById('product-modal-description');
+            const productModalPrice = document.getElementById('product-modal-price');
+            const productModalOriginalPrice = document.getElementById('product-modal-original-price');
+            const productModalDiscount = document.getElementById('product-modal-discount');
+            const productModalQtySelect = document.getElementById('product-modal-qty-select');
+            const productModalAddToCartBtn = document.getElementById('product-modal-add-to-cart-btn');
+            const productModalStars = document.getElementById('product-modal-stars');
+            const productModalReviewsCount = document.getElementById('product-modal-reviews-count');
+            const productThumbnailsContainer = document.getElementById('product-thumbnails-container');
+
+            // Customer Support elements
+            const customerSupportNavLink = document.getElementById('customer-support-nav-link');
+            const customerSupportSection = document.getElementById('customer-support-section');
+            const faqItems = document.querySelectorAll('.faq-item h4');
+            const startChatBtn = document.getElementById('start-chat-btn');
+            const chatStatus = document.getElementById('chat-status');
+            const chatWindow = document.getElementById('chat-window');
+            const floatingChatButton = document.getElementById('floating-chat-button');
+            // Get the chat messages container, input, and send button (will be dynamically created inside chatWindow)
+            let chatMessagesContainer;
+            let chatInput;
+            let sendChatMsgBtn;
+            let typingIndicator;
+
+            // Variable to store chat history for chatbot simulation
+            let chatHistory = [];
+
+
+            // Function to close the product detail modal
+            function closeProductDetailModal() {
+                console.log("Closing product detail modal."); // Debugging
+                productDetailModal.querySelector('.modal-content').classList.add('scale-95', 'opacity-0');
+                productDetailModal.querySelector('.modal-content').classList.remove('scale-100', 'opacity-100');
+                setTimeout(() => { // Delay hiding for transition
+                    productDetailModal.classList.add('hidden');
+                    document.documentElement.classList.remove('no-scroll'); // Remove no-scroll from html
+                    document.body.classList.remove('no-scroll'); // Remove no-scroll from body
+                    console.log("no-scroll removed from html and body (product modal close)");
+                }, 300);
+            }
+
+            // Populate Expiry Year Select
+            function populateExpiryYears() {
+                const currentYear = new Date().getFullYear();
+                for (let i = 0; i < 10; i++) {
+                    const year = currentYear + i;
+                    const option = document.createElement('option');
+                    option.value = year;
+                    option.textContent = year;
+                    expiryYearSelect.appendChild(option);
+                }
+            }
+            populateExpiryYears();
+
+            // Convert card holder name to uppercase and restrict to alphabets and spaces
+            cardHolderNameInput.addEventListener('input', (event) => {
+                let value = event.target.value;
+                // First, convert the entire value to uppercase
+                value = value.toUpperCase();
+                // Then, remove any characters that are not uppercase letters or spaces
+                value = value.replace(/[^A-Z\s]/g, '');
+                event.target.value = value;
+            });
+
+            // Ensure Card Number only contains digits and format with spaces
+            cardNumberInput.addEventListener('input', (event) => {
+                let value = event.target.value.replace(/\D/g, ''); // Remove non-digits
+                value = value.replace(/(\d{4})(?=\d)/g, '$1 '); // Add space after every 4 digits
+                event.target.value = value;
+            });
+
+            // Ensure CVV only contains digits
+            cvvInput.addEventListener('input', (event) => {
+                event.target.value = event.target.value.replace(/\D/g, ''); // Remove non-digits
+            });
+
+
+            // Toggle cart dropdown visibility
+            cartButton.addEventListener('click', () => {
+                console.log("Cart button clicked."); // Debugging
+                cartDropdown.classList.toggle('hidden');
+            });
+
+            // Close cart dropdown if clicked outside
+            document.addEventListener('click', (event) => {
+                if (!cartDropdown.contains(event.target) && !cartButton.contains(event.target) && !userProfileButton.contains(event.target)) {
+                    cartDropdown.classList.add('hidden');
+                }
+            });
+
+            // Function to update cart display
+            function updateCartDisplay() {
+                console.log("Updating cart display."); // Debugging
+                cartItemsContainer.innerHTML = ''; // Clear current items
+                let total = 0;
+
+                if (cart.length === 0) {
+                    emptyCartMessage.classList.remove('hidden');
+                    checkoutButton.disabled = true; // Disable checkout if cart is empty
+                    checkoutButton.classList.add('opacity-50', 'cursor-not-allowed');
+                } else {
+                    emptyCartMessage.classList.add('hidden');
+                    checkoutButton.disabled = false; // Enable checkout if cart has items
+                    checkoutButton.classList.remove('opacity-50', 'cursor-not-allowed');
+                    cart.forEach(item => {
+                        const itemElement = document.createElement('div');
+                        itemElement.classList.add('flex', 'items-center', 'justify-between', 'py-2', 'border-b', 'border-gray-100');
+                        itemElement.innerHTML = `
+                            <div class="flex items-center">
+                                <img src="${item.image}" alt="${item.name}" class="w-12 h-12 object-cover rounded-md mr-3">
+                                <div>
+                                    <p class="font-medium text-gray-800">${item.name}</p>
+                                    <p class="text-sm text-gray-500">Qty: ${item.quantity}</p>
+                                </div>
+                            </div>
+                            <div class="flex items-center space-x-2">
+                                <span class="font-semibold text-teal-600">₹${(item.price * item.quantity).toFixed(2)}</span>
+                                <button class="remove-from-cart-btn text-red-500 hover:text-red-700 text-lg" data-id="${item.id}">
+                                    <i class="fas fa-times-circle"></i>
+                                </button>
+                            </div>
+                        `;
+                        cartItemsContainer.appendChild(itemElement);
+                        total += item.price * item.quantity;
+                    });
+                }
+
+                cartCountSpan.textContent = cart.reduce((sum, item) => sum + item.quantity, 0);
+                cartTotalSpan.textContent = `₹${total.toFixed(2)}`;
+                modalCartTotalSpan.textContent = `₹${total.toFixed(2)}`; // Update modal total as well
+                codTotalDisplay.textContent = `₹${total.toFixed(2)}`;
+                upiTotalDisplay.textContent = `₹${total.toFixed(2)}`;
+                cardTotalDisplay.textContent = `₹${total.toFixed(2)}`;
+                finalTotalDisplay.textContent = `₹${total.toFixed(2)}`;
+            }
+
+            // Add to cart functionality (handles both product cards and product detail modal)
+            document.addEventListener('click', (event) => {
+                // Check if the clicked element or its ancestor is an 'add-to-cart-btn'
+                const addToCartButton = event.target.closest('.add-to-cart-btn');
+
+                if (addToCartButton) {
+                    console.log("Add to Cart button clicked."); // Debugging
+
+                    // Only allow adding to cart if logged in
+                    if (!currentUser) {
+                        showCustomMessage("Login Required", "Please login to add items to your cart.");
+                        showAuthPage();
+                        return;
+                    }
+
+                    const productId = addToCartButton.dataset.id;
+                    const productName = addToCartButton.dataset.name;
+                    const productPrice = parseFloat(addToCartButton.dataset.price);
+                    const productImage = addToCartButton.dataset.image;
+
+                    // Determine quantity from either the card's specific select or the product detail modal's select
+                    let selectedQuantity;
+                    if (addToCartButton.id === 'product-modal-add-to-cart-btn') {
+                        selectedQuantity = parseInt(productModalQtySelect.value);
+                    } else {
+                        const parentProductCard = addToCartButton.closest('.product-card');
+                        const quantitySelect = parentProductCard ? parentProductCard.querySelector('.product-qty-select') : null;
+                        selectedQuantity = parseInt(quantitySelect ? quantitySelect.value : 1);
+                    }
+
+                    const existingItem = cart.find(item => item.id === productId);
+
+                    if (existingItem) {
+                        existingItem.quantity += selectedQuantity;
+                    } else {
+                        cart.push({
+                            id: productId,
+                            name: productName,
+                            price: productPrice,
+                            image: productImage,
+                            quantity: selectedQuantity
+                        });
+                    }
+                    updateCartDisplay();
+                    showCustomMessage("Item Added!", `${selectedQuantity} x ${productName} added to your cart.`);
+                    console.log(`${selectedQuantity} of ${productName} added to cart. Current cart:`, cart);
+                    
+                    // Add bounce effect to cart icon
+                    cartButton.classList.add('add-to-cart-success');
+                    setTimeout(() => {
+                        cartButton.classList.remove('add-to-cart-success');
+                    }, 500);
+                } else {
+                    // If not an "Add to Cart" button, check if it's a product card itself (but not the button inside it)
+                    const productCard = event.target.closest('.product-card');
+                    if (productCard) {
+                        console.log("Product card clicked (not Add to Cart button). Opening modal."); // Debugging
+                        const productData = JSON.parse(productCard.dataset.product);
+                        openProductDetailModal(productData);
+                    }
+                }
+            });
+
+
+            // Remove from cart functionality (delegated event listener)
+            cartItemsContainer.addEventListener('click', (event) => {
+                if (event.target.classList.contains('fa-times-circle') || event.target.closest('.remove-from-cart-btn')) {
+                    const button = event.target.closest('.remove-from-cart-btn');
+                    const productId = button.dataset.id;
+
+                    cart = cart.filter(item => item.id !== productId);
+                    updateCartDisplay();
+                    showCustomMessage("Item Removed", `Item removed from your cart.`);
+                    console.log(`Item with ID ${productId} removed from cart.`);
+                }
+            });
+
+            // Open Checkout Modal
+            checkoutButton.addEventListener('click', () => {
+                console.log("Checkout button clicked."); // Debugging
+                if (cart.length > 0) {
+                    checkoutModal.classList.remove('hidden');
+                    document.documentElement.classList.add('no-scroll'); // Add no-scroll to html
+                    document.body.classList.add('no-scroll'); // Add no-scroll to body
+                    console.log("no-scroll added to html and body (checkout modal open)");
+                    setTimeout(() => { // Small delay for transition
+                        checkoutModal.querySelector('.modal-content').classList.remove('scale-95', 'opacity-0');
+                        checkoutModal.querySelector('.modal-content').classList.add('scale-100', 'opacity-100');
+                    }, 10);
+                    cartDropdown.classList.add('hidden'); // Hide cart dropdown when modal opens
+                    
+                    // Reset to step 1
+                    step1Content.classList.remove('hidden');
+                    step2Content.classList.add('hidden');
+                    step1Dot.classList.add('active');
+                    step2Dot.classList.remove('active');
+                    nextStepButton.disabled = true;
+                    nextStepButton.classList.add('bg-gray-500', 'hover:bg-gray-600');
+                    nextStepButton.classList.remove('bg-teal-600', 'hover:bg-teal-700');
+                    
+                    hideAllPaymentForms(); // Hide forms when modal first opens
+                    paymentErrorMessage.classList.add('hidden'); // Clear any previous errors
+                    paymentOptionButtons.forEach(btn => btn.classList.remove('selected')); // Deselect any previously selected payment option
+                } else {
+                    showCustomMessage("Cart Empty", "Your cart is empty. Please add items to checkout.");
+                }
+            });
+
+            // Close Checkout Modal
+            closeModalButton.addEventListener('click', () => {
+                console.log("Close modal button clicked."); // Debugging
+                checkoutModal.querySelector('.modal-content').classList.add('scale-95', 'opacity-0');
+                checkoutModal.querySelector('.modal-content').classList.remove('scale-100', 'opacity-100');
+                setTimeout(() => { // Delay hiding for transition
+                    checkoutModal.classList.add('hidden');
+                    document.documentElement.classList.remove('no-scroll'); // Remove no-scroll from html
+                    document.body.classList.remove('no-scroll'); // Remove no-scroll from body
+                    console.log("no-scroll removed from html and body (checkout modal close)");
+                }, 300);
+                paymentErrorMessage.classList.add('hidden'); // Hide any previous messages
+            });
+
+            // Close modal if clicked outside content
+            checkoutModal.addEventListener('click', (event) => {
+                if (event.target === checkoutModal) {
+                    console.log("Clicked outside checkout modal, closing."); // Debugging
+                    closeModalButton.click();
+                }
+            });
+
+            // Function to hide all payment specific forms
+            function hideAllPaymentForms() {
+                codForm.classList.add('hidden');
+                upiForm.classList.add('hidden');
+                cardForm.classList.add('hidden');
+                paymentErrorMessage.classList.add('hidden'); // Clear error message when switching forms
+            }
+
+            // Handle Payment Option Buttons (show respective form)
+            paymentOptionButtons.forEach(button => {
+                button.addEventListener('click', (event) => {
+                    // Remove 'selected' class from all buttons
+                    paymentOptionButtons.forEach(btn => btn.classList.remove('selected'));
+                    // Add 'selected' class to the clicked button
+                    event.currentTarget.classList.add('selected');
+                    
+                    selectedPaymentMethod = event.currentTarget.dataset.method;
+                    console.log(`Payment option selected: ${selectedPaymentMethod}`); // Debugging
+                    nextStepButton.disabled = false;
+                    nextStepButton.classList.remove('bg-gray-500', 'hover:bg-gray-600');
+                    nextStepButton.classList.add('bg-teal-600', 'hover:bg-teal-700');
+                });
+            });
+
+            nextStepButton.addEventListener('click', () => {
+                if (selectedPaymentMethod) {
+                    step1Content.classList.add('hidden');
+                    step2Content.classList.remove('hidden');
+                    step1Dot.classList.remove('active');
+                    step2Dot.classList.add('active');
+                    
+                    // Populate review summary
+                    reviewOrderSummary.innerHTML = cartItemsContainer.innerHTML;
+                    
+                    // Hide all payment forms first
+                    hideAllPaymentForms();
+                    
+                    // Show the form for the selected payment method
+                    if (selectedPaymentMethod === 'cod') {
+                        codForm.classList.remove('hidden');
+                        selectedPaymentMethodDisplay.textContent = 'You have selected: Cash on Delivery';
+                    } else if (selectedPaymentMethod === 'upi') {
+                        upiForm.classList.remove('hidden');
+                        selectedPaymentMethodDisplay.textContent = 'You have selected: UPI Payment';
+                    } else if (selectedPaymentMethod === 'card') {
+                        cardForm.classList.remove('hidden');
+                        selectedPaymentMethodDisplay.textContent = 'You have selected: Credit/Debit Card';
+                    }
+                    
+                    // Reset form fields
+                    upiIdInput.value = '';
+                    cardNumberInput.value = '';
+                    cardHolderNameInput.value = '';
+                    expiryMonthSelect.value = '';
+                    expiryYearSelect.value = '';
+                    cvvInput.value = '';
+                } else {
+                    showCustomMessage("Select a Payment Method", "Please select a payment method to proceed.");
+                }
+            });
+            
+            backToStep1Button.addEventListener('click', () => {
+                step1Content.classList.remove('hidden');
+                step2Content.classList.add('hidden');
+                step1Dot.classList.add('active');
+                step2Dot.classList.remove('active');
+                
+                // Keep the selected payment button highlighted
+                paymentOptionButtons.forEach(btn => btn.classList.remove('selected'));
+                const selectedBtn = document.querySelector(`[data-method="${selectedPaymentMethod}"]`);
+                if (selectedBtn) {
+                    selectedBtn.classList.add('selected');
+                }
+            });
+
+            // Function to show/hide spinner on payment buttons
+            function togglePaymentButtonLoading(buttonElement, buttonTextElement, spinnerElement, isLoading) {
+                if (isLoading) {
+                    buttonTextElement.classList.add('hidden');
+                    spinnerElement.classList.remove('hidden');
+                    buttonElement.disabled = true;
+                } else {
+                    buttonTextElement.classList.remove('hidden');
+                    spinnerElement.classList.add('hidden');
+                    buttonElement.disabled = false;
+                }
+            }
+
+
+            // Handle Confirm Payment Buttons
+            confirmPaymentButtons.forEach(button => {
+                button.addEventListener('click', (event) => {
+                    const paymentMethod = event.currentTarget.dataset.method;
+                    console.log(`Confirm payment for method: ${paymentMethod}`); // Debugging
+                    paymentErrorMessage.classList.add('hidden'); // Clear previous errors
+
+                    let isValid = true;
+                    let currentButtonText, currentSpinner, currentInput;
+
+                    // Reset all input validation styles
+                    [upiIdInput, cardNumberInput, cardHolderNameInput, expiryMonthSelect, expiryYearSelect, cvvInput].forEach(input => {
+                        input.classList.remove('border-red-500', 'focus:border-red-500');
+                    });
+
+                    if (paymentMethod === 'cod') {
+                        currentButtonText = codButtonText;
+                        currentSpinner = codSpinner;
+                    } else if (paymentMethod === 'upi') {
+                        currentInput = upiIdInput;
+                        currentButtonText = upiButtonText;
+                        currentSpinner = upiSpinner;
+                        if (upiIdInput.value.trim() === '') {
+                            paymentErrorMessage.textContent = 'Please enter your UPI ID.';
+                            currentInput.classList.add('border-red-500', 'focus:border-red-500');
+                            isValid = false;
+                        }
+                    } else if (paymentMethod === 'card') {
+                        currentButtonText = cardButtonText;
+                        currentSpinner = cardSpinner;
+                        if (cardNumberInput.value.trim() === '' || cardHolderNameInput.value.trim() === '' || expiryMonthSelect.value === '' || expiryYearSelect.value === '' || cvvInput.value.trim() === '') {
+                            paymentErrorMessage.textContent = 'Please fill in all card details.';
+                            isValid = false;
+                            // Apply red border to empty fields
+                            if (cardNumberInput.value.trim() === '') cardNumberInput.classList.add('border-red-500', 'focus:border-red-500');
+                            if (cardHolderNameInput.value.trim() === '') cardHolderNameInput.classList.add('border-red-500', 'focus:border-red-500');
+                            if (expiryMonthSelect.value === '') expiryMonthSelect.classList.add('border-red-500', 'focus:border-red-500');
+                            if (expiryYearSelect.value === '') expiryYearSelect.classList.add('border-red-500', 'focus:border-red-500');
+                            if (cvvInput.value.trim() === '') cvvInput.classList.add('border-red-500', 'focus:border-red-500');
+                        }
+                        // Basic validation for card number length (after removing spaces)
+                        if (cardNumberInput.value.replace(/\s/g, '').length < 16 && isValid) {
+                            paymentErrorMessage.textContent = 'Card number should be at least 16 digits.';
+                            cardNumberInput.classList.add('border-red-500', 'focus:border-red-500');
+                            isValid = false;
+                        }
+                        // Basic validation for CVV length
+                        if (cvvInput.value.trim().length < 3 && isValid) {
+                            paymentErrorMessage.textContent = 'CVV should be at least 3 digits.';
+                            cvvInput.classList.add('border-red-500', 'focus:border-red-500');
+                            isValid = false;
+                        }
+                    }
+
+                    if (!isValid) {
+                        paymentErrorMessage.classList.remove('hidden');
+                        return;
+                    }
+
+                    togglePaymentButtonLoading(button, currentButtonText, currentSpinner, true); // Show spinner
+
+                    // Simulate payment processing
+                    console.log(`Simulating ${paymentMethod} payment...`);
+
+                    setTimeout(() => {
+                        togglePaymentButtonLoading(button, currentButtonText, currentSpinner, false); // Hide spinner
+                        closeModalButton.click(); // Close payment modal
+                        addOrder(paymentMethod); // Add order to userOrders
+                        cart = []; // Clear cart after simulated order
+                        updateCartDisplay(); // Update display to reflect empty cart
+                        displayOrders(); // Re-render orders list
+                        ordersSection.scrollIntoView({ behavior: 'smooth', block: 'start' }); // Scroll to orders
+                        showCustomMessage("Order Placed!", "Your order has been placed successfully!");
+                        console.log("Order placed and cart cleared."); // Debugging
+                    }, 1500); // Simulate network delay
+                });
+            });
+
+
+            // Function to add a new order
+            function addOrder(paymentMethod) {
+                const orderId = 'ECART' + Math.floor(Math.random() * 100000); // Generate a random order ID
+                const trackingNum = 'TRK' + Math.floor(Math.random() * 1000000000); // Generate a random tracking number
+                const today = new Date();
+                const deliveryDate = new Date();
+                deliveryDate.setDate(today.getDate() + 5); // Estimated 5 days for delivery
+
+                const newOrder = {
+                    id: orderId,
+                    trackingNumber: trackingNum,
+                    estimatedDelivery: deliveryDate.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }),
+                    status: 'Processing',
+                    paymentMethod: paymentMethod,
+                    items: JSON.parse(JSON.stringify(cart)), // Deep copy cart items
+                    total: parseFloat(cartTotalSpan.textContent.replace('₹', '')),
+                    dates: {
+                        placed: today.toLocaleDateString(),
+                        shipped: null,
+                        delivered: null
+                    }
+                };
+                userOrders.unshift(newOrder); // Add new order to the beginning of the array
+                localStorage.setItem('ecartUserOrders', JSON.stringify(userOrders));
+                console.log("New order added:", newOrder); // Debugging
+            }
+
+            // Function to simulate status update for a specific order
+            function simulateStatusUpdate(orderId) {
+                const orderIndex = userOrders.findIndex(order => order.id === orderId);
+                if (orderIndex === -1) return;
+
+                const order = userOrders[orderIndex];
+                const today = new Date().toLocaleDateString();
+                console.log(`Simulating status update for order ${orderId}. Current status: ${order.status}`); // Debugging
+
+                if (order.status === 'Processing') {
+                    order.status = 'Shipped';
+                    order.dates.shipped = today;
+                } else if (order.status === 'Shipped') {
+                    order.status = 'Delivered';
+                    order.dates.delivered = today;
+                } else if (order.status === 'Delivered') {
+                    showCustomMessage("Order Delivered", "This order has already been delivered. No further updates needed.");
+                    return;
+                }
+
+                localStorage.setItem('ecartUserOrders', JSON.stringify(userOrders));
+                displayOrders(); // Re-render all orders to reflect the change
+                showCustomMessage("Status Updated", `Order #${orderId} is now ${order.status}.`);
+                console.log(`Order ${orderId} updated to: ${order.status}`); // Debugging
+            }
+
+            // Function to render all orders
+            function displayOrders() {
+                console.log("Displaying orders."); // Debugging
+                ordersListContainer.innerHTML = ''; // Clear current order list
+
+                if (userOrders.length === 0) {
+                    noOrdersYetMessage.classList.remove('hidden');
+                } else {
+                    noOrdersYetMessage.classList.add('hidden');
+                    userOrders.forEach(order => {
+                        const orderCard = document.createElement('div');
+                        orderCard.classList.add('bg-white', 'rounded-xl', 'shadow-lg', 'p-6', 'border', 'border-gray-200');
+                        orderCard.innerHTML = `
+                            <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-4 pb-4 border-b">
+                                <div>
+                                    <p class="text-xl font-bold text-gray-800">Order ID: <span class="text-teal-600">#${order.id}</span></p>
+                                    <p class="text-md text-gray-600 mt-1">Tracking Number: <span class="font-medium">${order.trackingNumber}</span></p>
+                                </div>
+                                <div class="mt-3 md:mt-0 md:text-right">
+                                    <p class="text-lg font-semibold text-gray-700">Total: <span class="text-teal-600">₹${order.total.toFixed(2)}</span></p>
+                                    <p class="text-md text-gray-600">Status: <span class="font-bold text-teal-700">${order.status}</span></p>
+                                </div>
+                            </div>
+
+                            <div class="mb-4">
+                                <p class="text-md font-semibold text-gray-700">Estimated Delivery: <span class="text-teal-600 font-normal">${order.estimatedDelivery}</span></p>
+                            </div>
+
+                            <h4 class="text-lg font-semibold text-gray-800 mb-4">Order Progress:</h4>
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-left max-w-xl mx-auto">
+                                <div class="tracking-step flex flex-col items-center ${order.status === 'Processing' ? 'active' : (order.dates.shipped || order.dates.delivered ? 'completed' : '')}" data-status="Processing">
+                                    <div class="rounded-full h-12 w-12 flex items-center justify-center text-2xl mb-2">
+                                        <i class="fas fa-box"></i>
+                                    </div>
+                                    <p class="font-medium">Order Placed</p>
+                                    <p class="text-sm text-gray-500">${order.dates.placed || ''}</p>
+                                </div>
+                                <div class="tracking-step flex flex-col items-center ${order.status === 'Shipped' ? 'active' : (order.dates.delivered ? 'completed' : '')}" data-status="Shipped">
+                                    <div class="rounded-full h-12 w-12 flex items-center justify-center text-2xl mb-2">
+                                        <i class="fas fa-truck"></i>
+                                    </div>
+                                    <p class="font-medium">Shipped</p>
+                                    <p class="text-sm text-gray-500">${order.dates.shipped || 'Pending'}</p>
+                                </div>
+                                <div class="tracking-step flex flex-col items-center ${order.status === 'Delivered' ? 'active completed' : ''}" data-status="Delivered">
+                                    <div class="rounded-full h-12 w-12 flex items-center justify-center text-2xl mb-2">
+                                        <i class="fas fa-home"></i>
+                                    </div>
+                                    <p class="font-medium">Delivered</p>
+                                    <p class="text-sm text-gray-500">${order.dates.delivered || 'Pending'}</p>
+                                </div>
+                            </div>
+
+                            ${order.status !== 'Delivered' ? `
+                                <button class="simulate-status-update-btn bg-blue-600 text-white px-6 py-2 rounded-full mt-6 hover:bg-blue-700 transition-colors duration-300 flex items-center justify-center">
+                                    Simulate Status Update <i class="fas fa-sync-alt ml-2"></i>
+                                </button>
+                            ` : ''}
+
+                            <div class="mt-6 border-t pt-4">
+                                <h4 class="text-lg font-semibold text-gray-800 mb-2">Items:</h4>
+                                <ul class="list-disc list-inside text-gray-700">
+                                    ${order.items.map(item => `<li>${item.name} (Qty: ${item.quantity}) - ₹${(item.price * item.quantity).toFixed(2)}</li>`).join('')}
+                                </ul>
+                            </div>
+                        `;
+                        ordersListContainer.appendChild(orderCard);
+                        // Add event listener to the button after it's added to the DOM
+                        const simulateButton = orderCard.querySelector('.simulate-status-update-btn');
+                        if (simulateButton) {
+                            simulateButton.addEventListener('click', () => simulateStatusUpdate(order.id));
+                        }
+                    });
+                }
+            }
+
+            // Consolidated Product Data
+            const allProducts = {
+                clothes: [
+                    { name: "Designer Kurta with Embroidery", description: "For weddings, festivals – classy ethnic drip.", category: "indian", priceRange: [3000, 10000], rating: 4.5, reviewsCount: 120 },
+                    { name: "Nehru Jacket (Solid/Printed)", description: "Versatile layer for ethnic and fusion wear.", category: "indian", priceRange: [1500, 5000], rating: 4.3, reviewsCount: 90 },
+                    { name: "Pathani Suit", description: "Traditional with a boss look – perfect for Eid or functions.", category: "indian", priceRange: [4000, 9000], rating: 4.6, reviewsCount: 70 },
+                    { name: "Indo-Western Sherwani with Asymmetrical Cut", description: "Royal vibes with asymmetrical cut and metallic buttons.", category: "indian", priceRange: [12000, 25000], images: ["https://encrypted-tbn1.gstatic.com/shopping?q=tbn:ANd9GcR1KNnCV9EJwHhk3Zs_VQV0xXGRfefVpW-oXVudJ9PyRvDrT87ZZCDBUf5836iys-zjbaiKYlERjUvzwA18gyc4Pr_8fnezQSCXOlDCUwpuDMV-HtuVco1erg","https://encrypted-tbn3.gstatic.com/shopping?q=tbn:ANd9GcSmnzMxFTBYgeZmpZHiW8WyXcNLg-n7Wswmvn0PVKK--gn7ooAvAvQKJ4t5vg7akYiKivKBjeHhV9dk8CJVfamSRGrI1HsIS1AMshAfWwykcs654kvT8Nzn3tZA","https://encrypted-tbn0.gstatic.com/shopping?q=tbn:ANd9GcQe4_Okx5GGTKl9TvNqltCe3VcTKPh_GBVjgl21Pfvo7r9tI8eN7-Jc0-fkEjffnwld7oxRKzYcj_4MIHpPEJ1epaPnP7z64Jm5hM9ylUE"], rating: 4.2, reviewsCount: 85 },
+                    { name: "Angrakha Style Kurta", description: "Classic wrap-style kurta, elegant for special occasions.", category: "indian", priceRange: [2000, 6000], rating: 4.4, reviewsCount: 65 },
+                    { name: "Dhoti Pants with Kurta Set", description: "Comfortable and stylish ethnic set.", category: "indian", priceRange: [2500, 7000], rating: 4.1, reviewsCount: 110 },
+                    { name: "Oversized Graphic T-Shirt", description: "Streetwear essential – pair with cargos or joggers.", category: "western", priceRange: [800, 2000], rating: 4.7, reviewsCount: 210 },
+                    { name: "Denim Jacket with Patchwork", description: "Trendy layering piece for a cool, casual look.", category: "western", priceRange: [2000, 5000], rating: 4.3, reviewsCount: 150 },
+                    
+                    { name: "Cargo Pants (with multiple pockets)", description: "Must-have for street and techwear looks.", category: "western", priceRange: [1000, 2500], rating: 4.0, reviewsCount: 60 },
+                    { name: "Flannel Shirt (check pattern)", description: "Comfortable and versatile for a relaxed style.", category: "western", priceRange: [700, 1800], rating: 4.5, reviewsCount: 180 },
+                    { name: "Hoodie with Bold Print", description: "Cozy and stylish, perfect for urban cool.", category: "western", priceRange: [1200, 3000],  rating: 4.6, reviewsCount: 200 },
+                    { name: "Turtleneck Solid Sweater", description: "Sophisticated and warm, ideal for smart casual.", category: "formal", priceRange: [1500, 4000], rating: 4.2, reviewsCount: 75 },
+                    { name: "Blazer with Casual Trousers", description: "Formal drip with high-class edge – great for parties or date night.", category: "formal", priceRange: [3500, 8000], rating: 4.4, reviewsCount: 110 },
+                    { name: "Longline T-shirt (side slit or drop-shoulder)", description: "Layer it under jackets or wear solo – sleek street flex.", category: "western", priceRange: [400, 1200], rating: 4.8, reviewsCount: 300 },
+                    { name: "Slim Fit Formal Shirt", description: "Crisp and tailored for a sharp professional look.", category: "formal", priceRange: [900, 2500], rating: 4.1, reviewsCount: 100 },
+                    { name: "Bomber Jacket or Varsity Jacket", description: "Retro American streetwear – timeless style statement.", category: "western", priceRange: [2000, 7000], rating: 4.5, reviewsCount: 140 },
+                    { name: "Joggers (Fleece or Techwear style)", description: "Comfortable and athletic, suitable for gym or casual outings.", category: "western", priceRange: [800, 2200], rating: 4.0, reviewsCount: 130 }
+                ],
+                shoes: [
+                    { name: "Adidas Originals Superstar", description: "Classic low-top sneaker with shell toe.", category: "western", priceRange: [4000, 8000], rating: 4.7, reviewsCount: 450 },
+                    { name: "Puma RS-X Efekt", description: "Bold chunky sneaker for street style lovers.", category: "western", priceRange: [3500, 7500], rating: 4.5, reviewsCount: 300 },
+                    { name: "Vans Old Skool", description: "Retro skate-style sneaker – canvas + suede combo.", category: "western", priceRange: [2500, 5000], rating: 4.6, reviewsCount: 380 },
+                    { name: "Converse Chuck Taylor All Star High-Top", description: "Iconic high-top – casual or streetwear flex.", category: "western", priceRange: [2000, 4500], rating: 4.7, reviewsCount: 420 },
+                    { name: "New Balance 550", description: "Trending retro-style sneaker with chunky sole.", category: "western", priceRange: [6000, 11000], rating: 4.9, reviewsCount: 550 },
+                    { name: "Red Tape Black Leather Formal Slip-ons", description: "Sharp and minimalist office/formal shoes.", category: "formal", priceRange: [1800, 4000], rating: 4.1, reviewsCount: 120 },
+                    { name: "Woodland GB 2111115 Casual Boots", description: "Rugged leather boots for trekking or casual wear.", category: "casual", priceRange: [2500, 6000], rating: 4.3, reviewsCount: 180 },
+                    { name: "Bata Comfit Loafers", description: "Semi-formal leather loafers – great for college & office.", category: "formal", priceRange: [1000, 2500], rating: 4.0, reviewsCount: 90 },
+                    { name: "Manyavar Tan Embroidered Mojari", description: "Traditional wedding/festive footwear.", category: "indian", priceRange: [1500, 4000], rating: 4.5, reviewsCount: 100 },
+                    { name: "Liberty Gliders Kolhapuri Sandals", description: "Classic Indian open sandals – ethnic casual.", category: "indian", priceRange: [700, 2000], rating: 4.2, reviewsCount: 150 },
+                    { name: "Khadim's Ethnic Black Jutti", description: "Ethnic men's party/festive jutti.", category: "indian", priceRange: [900, 2500], rating: 4.1, reviewsCount: 80 },
+                    { name: "Bata Men’s Indian Style Slippers (PU Sole)", description: "Comfortable slippers – village/fusion look.", category: "indian", priceRange: [300, 800], rating: 3.8, reviewsCount: 200 },
+                    { name: "Metro Shoes Golden Mojari with Brocade", description: "Premium ethnic shoes for sherwanis.", category: "indian", priceRange: [2000, 5000], rating: 4.6, reviewsCount: 110 },
+                    { name: "Mochi Brown Leather Kolhapuri Chappals", description: "Handmade traditional leatherwear.", category: "indian", priceRange: [1200, 3000], rating: 4.4, reviewsCount: 95 },
+                    { name: "Peter England Ethnic Sandals", description: "Semi-ethnic open-toe sandals for modern fusion outfits.", category: "indian", priceRange: [800, 2200], rating: 4.0, reviewsCount: 70 },
+                    { name: "Aurelia x Ajio Men’s Ethnic Sneakers", description: "Fusion sneakers with Indian prints.", category: "indian", priceRange: [1500, 3500], rating: 4.3, reviewsCount: 60 },
+                ],
+                accessories: [
+                    { name: "Hidesign Leather Wallet", description: "Handcrafted genuine leather wallet with multiple compartments for cards and cash.", category: "wallet", priceRange: [1500, 4000], rating: 4.6, reviewsCount: 250 },
+                    { name: "Baggit Vegan Handbag", description: "Trendy, cruelty-free handbag made from eco-friendly materials with spacious interiors.", category: "handbag", priceRange: [1200, 3500], rating: 4.5, reviewsCount: 200 },
+                    { name: "Peora Bridal Clutch", description: "Elegant ethnic clutch with sequin and zari work, perfect for festive and wedding looks.", category: "clutch", priceRange: [1800, 5000], rating: 4.7, reviewsCount: 150 },
+                    { name: "Toniq Sling Bag", description: "Compact and stylish crossbody bag designed for casual and daily use.", category: "bag", priceRange: [800, 2000], rating: 4.3, reviewsCount: 180 },
+                    { name: "Fastrack Polarized Sunglasses", description: "UV-protected, edgy sunglasses designed for urban youth with anti-glare coating.", category: "eyewear", priceRange: [1000, 3000], rating: 4.4, reviewsCount: 220 },
+                    { name: "Cord Leather Eyewear Case", description: "Premium handmade leather case for storing and protecting sunglasses or specs.", category: "eyewear", priceRange: [300, 800], rating: 4.2, reviewsCount: 90 },
+                    { name: "Fossil Leather Strap Watch", description: "Classic analog watch with a durable leather strap, great for formal or casual wear.", category: "watch", priceRange: [4000, 10000], rating: 4.8, reviewsCount: 300 },
+                    { name: "Minimalist Dial Watch", description: "Unisex watch with a clean dial and sleek metal frame for a contemporary look.", category: "watch", priceRange: [2500, 7000], rating: 4.6, reviewsCount: 180 },
+                    { name: "Solethreads Eco Flip-Flops", description: "Sustainable flip-flops made from recycled rubber, ideal for summer comfort.", category: "footwear", priceRange: [400, 1000], rating: 4.1, reviewsCount: 130 },
+                    { name: "Sock Republic Printed Socks", description: "Bold, colorful socks with funky patterns and breathable cotton fabric.", category: "socks", priceRange: [150, 400], rating: 4.0, reviewsCount: 100 },
+                    { name: "Amrapali Silver Statement Ring", description: "Bold handcrafted ring with tribal Indian motifs in oxidized silver.", category: "jewelry", priceRange: [1000, 3000], rating: 4.5, reviewsCount: 70 },
+                    { name: "Sangeeta Boochra Choker Necklace", description: "Traditional choker featuring silver and gemstone detailing for ethnic outfits.", category: "jewelry", priceRange: [2000, 6000], rating: 4.7, reviewsCount: 80 },
+                    { name: "Suhani Pittie Fusion Pendant", description: "Contemporary pendant necklace blending Indian aesthetics with modern design.", category: "jewelry", priceRange: [1500, 4500], rating: 4.3, reviewsCount: 60 },
+                    { name: "Tossido Cufflinks & Bow Tie Set", description: "Elegant men’s accessories set for formal and festive dressing.", category: "formal-acc", priceRange: [800, 2500], rating: 4.2, reviewsCount: 50 },
+                    { name: "Knotty Tales Silk Scarf", description: "Luxurious printed silk scarf suitable for both traditional and Western attire.", category: "scarf", priceRange: [700, 2000], rating: 4.0, reviewsCount: 40 },
+                    { name: "Voylla Ethnic Stole", description: "Colorful, embroidered stole that adds a festive touch to any ethnic outfit.", category: "stole", priceRange: [600, 1800], rating: 4.1, reviewsCount: 35 },
+                    { name: "boAt Storm Smartwatch", description: "Affordable fitness and style smartwatch with health tracking features.", category: "wearable", priceRange: [2000, 5000], rating: 4.7, reviewsCount: 160 },
+                    { name: "GÄRRTEN Leather Belt", description: "Stylish and durable genuine leather belt with metallic buckle closure.", category: "belt", priceRange: [700, 2000], rating: 4.4, reviewsCount: 110 }
+                ],
+                electronics: [
+                    { name: "Samsung Galaxy S24 Ultra", description: "Premium Android flagship with S Pen and pro camera.", category: "smartphone", priceRange: [80000, 120000], rating: 4.9, reviewsCount: 1200 },
+                    { name: "Apple iPhone 15 Pro Max", description: "Top-tier iOS device with A17 chip and titanium frame.", category: "smartphone", priceRange: [90000, 130000], rating: 4.9, reviewsCount: 1500 },
+                    { name: "OnePlus 12R 5G", description: "Performance-focused with Snapdragon 8 Gen 2.", category: "smartphone", priceRange: [40000, 60000], rating: 4.7, reviewsCount: 800 },
+                    { name: "Realme Narzo 70 Pro 5G", description: "Budget-friendly with good camera and fast charging.", category: "smartphone", priceRange: [15000, 25000], rating: 4.3, reviewsCount: 600 },
+                    { name: "Redmi Note 13 Pro+ 5G", description: "Value-for-money device with curved AMOLED display.", category: "smartphone", priceRange: [20000, 30000], rating: 4.5, reviewsCount: 700 },
+                    { name: "Nothing Phone (2)", description: "Unique transparent design with Glyph Interface.", category: "smartphone", priceRange: [35000, 55000], rating: 4.6, reviewsCount: 400 },
+                    { name: "Apple MacBook Air M2", description: "Lightweight, powerful, ideal for students and professionals.", category: "laptop", priceRange: [80000, 130000], rating: 4.8, reviewsCount: 900 },
+                    { name: "HP Victus Gaming Laptop", description: "Affordable gaming with Ryzen/Intel and GTX/RTX GPU.", category: "laptop", priceRange: [60000, 100000], rating: 4.5, reviewsCount: 750 },
+                    { name: "Lenovo IdeaPad Slim 3", description: "Entry-level for productivity and learning.", category: "laptop", priceRange: [30000, 50000], rating: 4.2, reviewsCount: 500 },
+                    { name: "Samsung Galaxy Tab S9 FE", description: "Stylus support, perfect for note-taking and entertainment.", category: "tablet", priceRange: [30000, 50000], rating: 4.6, reviewsCount: 300 },
+                    { name: "boAt Airdopes 141", description: "Best-selling budget true wireless earbuds.", category: "audio", priceRange: [1000, 2500], rating: 4.1, reviewsCount: 1000 },
+                    { name: "Sony WH-CH720N Headphones", description: "Over-ear headphones with ANC and LDAC.", category: "audio", priceRange: [5000, 10000], rating: 4.7, reviewsCount: 400 },
+                    { name: "Apple AirPods Pro (2nd Gen)", description: "Top-tier wireless earbuds with spatial audio.", category: "audio", priceRange: [20000, 28000], rating: 4.9, reviewsCount: 600 },
+                    { name: "Noise ColorFit Icon 2 Smartwatch", description: "Affordable smartwatch with health tracking features.", category: "wearable", priceRange: [2000, 4000], rating: 4.5, reviewsCount: 350 },
+                    { name: "MI Power Bank 10000mAh", description: "Slim, fast-charging, perfect for travel.", category: "powerbank", priceRange: [800, 1500], rating: 4.6, reviewsCount: 900 },
+                    { name: "Fire TV Stick 4K", description: "Convert any TV into a smart TV – great for OTT fans.", category: "streaming", priceRange: [3000, 6000], rating: 4.4, reviewsCount: 700 },
+                    { name: "Canon EOS 200D II DSLR Camera", description: "Entry-level DSLR for content creators.", category: "camera", priceRange: [40000, 60000], rating: 4.7, reviewsCount: 200 },
+                    { name: "TP-Link Wi-Fi 6 Router", description: "High-speed connectivity for home/work use.", category: "network", priceRange: [2500, 5000], rating: 4.3, reviewsCount: 150 }
+                ]
+            };
+
+            // Function to ensure each category has exactly 18 products and unique names
+            function normalizeProductCategories() {
+                const targetCount = 18;
+                for (const category in allProducts) {
+                    let products = allProducts[category];
+                    const originalLength = products.length;
+
+                    if (originalLength < targetCount) {
+                        const itemsToDuplicate = targetCount - originalLength;
+                        for (let i = 0; i < itemsToDuplicate; i++) {
+                            const baseProduct = products[i % originalLength];
+                            const newProduct = JSON.parse(JSON.stringify(baseProduct)); // Deep copy
+                            // Append a unique identifier to the name
+                            newProduct.name = `${baseProduct.name} (Variant ${i + 1})`;
+                            // Optionally, slightly vary description for more distinct feel
+                            newProduct.description = `${baseProduct.description} - optimized for performance.`;
+                            products.push(newProduct);
+                        }
+                    } else if (originalLength > targetCount) {
+                        allProducts[category] = products.slice(0, targetCount);
+                    }
+                }
+            }
+
+            // Call the normalization function before preparing homeProductsList
+            normalizeProductCategories();
+
+            // Combine all products for the mixed "home" view
+            let homeProductsList = [];
+            for (const category in allProducts) {
+                allProducts[category].forEach(product => {
+                    // Ensure each product object has an 'images' array, even if empty,
+                    // and assign a placeholder if not explicitly provided.
+                    if (!product.images || product.images.length === 0) {
+                        product.images = [getPlaceholderImage(product.name, product.category)];
+                    }
+                });
+                homeProductsList = homeProductsList.concat(allProducts[category]);
+            }
+            // Shuffle and take a subset of products for the home page to keep it dynamic and not overwhelming
+            function shuffleArray(array) {
+                for (let i = array.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [array[i], array[j]] = [array[j], array[i]];
+                }
+            }
+            shuffleArray(homeProductsList);
+            // Ensure featuredProductsForHome always has exactly 18 items
+            const featuredProductsForHome = homeProductsList.slice(0, 18);
+
+            // Function to generate a random whole number price within a given range
+            function getRandomPrice(min, max) {
+                return Math.floor(Math.random() * (max - min + 1)) + min;
+            }
+
+            // Function to generate a placeholder image URL based on category and item name
+            function getPlaceholderImage(itemName, category) {
+                const width = 300;
+                const height = 200;
+                let color = '2196F3'; // Default blue
+                let textColor = 'FFFFFF'; // Default white
+
+                // Map internal sub-categories to main categories for consistent image colors
+                let mainCategory = category;
+                if (['indian', 'western', 'fusion', 'formal'].includes(category)) mainCategory = 'clothes';
+                else if (['sports', 'casual'].includes(category)) mainCategory = 'shoes';
+                else if (['fashion', 'utility', 'wallet', 'handbag', 'clutch', 'bag', 'eyewear', 'watch', 'footwear', 'socks', 'jewelry', 'formal-acc', 'scarf', 'stole', 'belt'].includes(category)) mainCategory = 'accessories';
+                else if (['audio', 'wearable', 'mobile', 'smartphone', 'laptop', 'tablet', 'powerbank', 'streaming', 'camera', 'network'].includes(category)) mainCategory = 'electronics';
+
+
+                switch (mainCategory) {
+                    case 'clothes':
+                        color = 'FF5722'; // Orange-Red for Clothes
+                        break;
+                    case 'shoes':
+                        color = '2196F3'; // Blue for Shoes
+                        break;
+                    case 'accessories':
+                        color = '9C27B0'; // Deep Purple for Accessories
+                        break;
+                    case 'electronics':
+                        color = '009688'; // Teal for Electronics
+                        break;
+                    default:
+                        color = '2196F3';
+                }
+                // Replace spaces with '+' for URL text
+                const encodedItemName = itemName.replace(/\s/g, '+');
+                return `https://placehold.co/${width}x${height}/${color}/${textColor}?text=${encodedItemName}`;
+            }
+            // Function to render products for a given category into its container
+            function renderProducts(products, containerElement) {
+                console.log(`Rendering ${products.length} products into ${containerElement.id}`); // Debugging
+                containerElement.innerHTML = ''; // Clear existing products
+                products.forEach((item, index) => {
+                    // Use the first image from the 'images' array or a placeholder if the array is empty/undefined
+                    const imageUrl = (item.images && item.images.length > 0) ? item.images[0] : getPlaceholderImage(item.name, item.category);
+
+                    // Ensure unique productId if rendering multiple times or from different arrays
+                    const productId = `${item.category}-${item.name.replace(/\s/g, '-')}-${index}`;
+                    const dealPrice = getRandomPrice(item.priceRange[0], item.priceRange[1]); // This is the final selling price
+                    let originalPrice = dealPrice;
+                    let discountHtml = '';
+
+                    // 60% chance for a discount
+                    if (Math.random() < 0.6) {
+                        const discountPercentage = Math.floor(Math.random() * (40 - 10 + 1)) + 10; // 10% to 40% discount
+                        originalPrice = Math.round(dealPrice / (1 - discountPercentage / 100));
+
+                        // Ensure original price is always noticeably higher than deal price
+                        // And prevent original price from being too low if dealPrice is very small
+                        if (originalPrice <= dealPrice || (originalPrice - dealPrice) < 100) {
+                            originalPrice = dealPrice + Math.max(100, Math.round(dealPrice * (discountPercentage / 100)));
+                        }
+
+                        discountHtml = `
+                            <span class="text-gray-500 line-through text-lg mr-2">₹${originalPrice.toFixed(2)}</span>
+                            <span class="text-red-600 font-bold text-sm ml-2">(${discountPercentage}% OFF)</span>
+                        `;
+                    }
+
+                    // Store all relevant product data as a JSON string in a data attribute
+                    const productDataAttr = JSON.stringify({
+                        id: productId,
+                        name: item.name,
+                        description: item.description,
+                        price: dealPrice,
+                        originalPrice: originalPrice,
+                        discountHtml: discountHtml,
+                        image: imageUrl, // Use the primary image for the card and initial modal load
+                        images: item.images || [], // Pass all images for the modal to potentially use later
+                        rating: item.rating || 0, // Pass rating
+                        reviewsCount: item.reviewsCount || 0 // Pass reviews count
+                    });
+
+
+                    const productCard = `
+                        <div class="product-card bg-white rounded-xl shadow-lg p-6 flex flex-col items-center transform hover:scale-105 transition-transform duration-300 cursor-pointer"
+                             data-product='${productDataAttr}'>
+                            <img src="${imageUrl}" onerror="this.onerror=null;this.src='https://placehold.co/300x200/F44336/ffffff?text=Product';" alt="${item.name}"
+                                 class="w-full h-48 object-cover rounded-md mb-4 transform group-hover:scale-110 transition-transform duration-300">
+                            <h3 class="text-xl font-semibold text-gray-900 mb-2 text-center">${item.name}</h3>
+                            <p class="text-gray-600 text-center mb-4">${item.description}</p>
+                            <div class="flex flex-col items-center justify-center w-full space-y-2">
+                                <div class="flex items-baseline justify-center">
+                                    <span class="text-2xl font-bold text-teal-600 mr-2">₹${dealPrice.toFixed(2)}</span>
+                                    ${discountHtml}
+                                </div>
+                                <div class="flex items-center space-x-2">
+                                    <label for="qty-${productId}" class="text-gray-700 text-sm">Qty:</label>
+                                    <select id="qty-${productId}" class="product-qty-select border border-gray-300 rounded-md p-1 text-sm">
+                                        <option value="1">1</option>
+                                        <option value="2">2</option>
+                                        <option value="3">3</option>
+                                        <option value="4">4</option>
+                                        <option value="5">5</option>
+                                    </select>
+                                </div>
+                                <button class="add-to-cart-btn bg-teal-600 text-white px-5 py-2 rounded-full hover:bg-teal-700 transition-colors duration-300 flex items-center justify-center"
+                                         data-id="${productId}" data-name="${item.name}" data-price="${dealPrice.toFixed(2)}" data-image="${imageUrl}">
+                                    <i class="fas fa-cart-plus mr-2 text-lg"></i> Add to Cart
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                    containerElement.insertAdjacentHTML('beforeend', productCard);
+                });
+            }
+
+            // Function to show the login/registration page
+            function showAuthPage() {
+                header.classList.add('hidden'); // Hide the header
+                heroSection.classList.add('hidden');
+                categoriesSection.classList.add('hidden');
+                productListingSection.classList.add('hidden');
+                ordersSection.classList.add('hidden');
+                customerSupportSection.classList.add('hidden');
+                floatingChatButton.classList.add('hidden');
+                authSection.classList.remove('hidden'); // Ensure auth section is visible
+                showAuthForm('login'); // Always start with login form
+            }
+
+            // Function to show the default homepage view (Hero + Categories)
+            function showHomepage() {
+                // Only show if user is logged in, otherwise redirect to auth page
+                if (!currentUser) {
+                    showAuthPage();
+                    return;
+                }
+                console.log("Showing homepage (Hero + Categories)."); // Debugging
+                header.classList.remove('hidden'); // Show the header
+                authSection.classList.add('hidden'); // Hide auth section
+                heroSection.classList.remove('hidden');
+                categoriesSection.classList.remove('hidden');
+                productListingSection.classList.add('hidden'); // Hide the entire product listing
+                ordersSection.classList.add('hidden');
+                customerSupportSection.classList.add('hidden');
+                floatingChatButton.classList.remove('hidden');
+                window.scrollTo({ top: 0, behavior: 'smooth' }); // Scroll to top
+            }
+
+            // Function to show the dashboard-like home view (Hero + Categories + Mixed Products)
+            function showDashboardHome() {
+                // Only show if user is logged in, otherwise redirect to auth page
+                if (!currentUser) {
+                    showAuthPage();
+                    return;
+                }
+                console.log("Showing dashboard home (Hero + Categories + Mixed Products)."); // Debugging
+                header.classList.remove('hidden'); // Show the header
+                authSection.classList.add('hidden'); // Hide auth section
+                heroSection.classList.remove('hidden');
+                categoriesSection.classList.remove('hidden');
+                productListingSection.classList.remove('hidden'); // Show the product listing container
+                ordersSection.classList.add('hidden');
+                customerSupportSection.classList.add('hidden');
+                floatingChatButton.classList.remove('hidden');
+
+                // Hide all individual product category sections
+                productCategorySections.forEach(section => {
+                    section.classList.add('hidden');
+                });
+
+                // Show and render the mixed products section
+                const mixedProductsSection = document.getElementById('mixed-products-section');
+                mixedProductsSection.classList.remove('hidden');
+                renderProducts(featuredProductsForHome, mixedProductsContainer);
+                window.scrollTo({ top: 0, behavior: 'smooth' }); // Scroll to top for a fresh view
+            }
+
+            // Function to show products for a specific category
+            function showCategoryProducts(category) {
+                // Only show if user is logged in, otherwise redirect to auth page
+                if (!currentUser) {
+                    showAuthPage();
+                    return;
+                }
+                console.log(`Showing products for category: ${category}`); // Debugging
+                header.classList.remove('hidden'); // Show the header
+                // Hide all main content sections
+                authSection.classList.add('hidden'); // Hide auth section
+                heroSection.classList.add('hidden');
+                categoriesSection.classList.add('hidden');
+                ordersSection.classList.add('hidden');
+                customerSupportSection.classList.add('hidden');
+                floatingChatButton.classList.remove('hidden');
+                productListingSection.classList.remove('hidden'); // Show the product listing container
+
+                // Hide all individual product category sections
+                productCategorySections.forEach(section => {
+                    section.classList.add('hidden');
+                });
+
+                // Show the selected category section and render its products
+                const targetSection = document.getElementById(`${category}-section`);
+                let targetContainer;
+
+                if (category === 'clothes') targetContainer = clothesProductsContainer;
+                else if (category === 'shoes') targetContainer = shoesProductsContainer;
+                else if (category === 'accessories') targetContainer = accessoriesProductsContainer;
+                else if (category === 'electronics') targetContainer = electronicsProductsContainer;
+
+                if (targetSection && targetContainer) {
+                    targetSection.classList.remove('hidden');
+                    renderProducts(allProducts[category], targetContainer); // Use allProducts for specific categories
+                    targetSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }
+            }
+
+            // Function to show the Orders section
+            function showOrdersSection() {
+                // Only show if user is logged in, otherwise redirect to auth page
+                if (!currentUser) {
+                    showAuthPage();
+                    return;
+                }
+                console.log("Showing orders section."); // Debugging
+                header.classList.remove('hidden'); // Show the header
+                authSection.classList.add('hidden'); // Hide auth section
+                heroSection.classList.add('hidden');
+                categoriesSection.classList.add('hidden');
+                productListingSection.classList.add('hidden'); // Hide all product categories
+                customerSupportSection.classList.add('hidden'); // Hide customer support
+                ordersSection.classList.remove('hidden');
+                floatingChatButton.classList.remove('hidden');
+                displayOrders();
+                ordersSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+
+            // Function to show the Customer Support section
+            function showCustomerSupportSection() {
+                // Only show if user is logged in, otherwise redirect to auth page
+                if (!currentUser) {
+                    showAuthPage();
+                    return;
+                }
+                console.log("Showing customer support section."); // Debugging
+                header.classList.remove('hidden'); // Show the header
+                authSection.classList.add('hidden'); // Hide auth section
+                heroSection.classList.add('hidden');
+                categoriesSection.classList.add('hidden');
+                productListingSection.classList.add('hidden'); // Hide all product categories
+                ordersSection.classList.add('hidden');
+                customerSupportSection.classList.remove('hidden'); // Removed 'hidden' here to show the section
+                floatingChatButton.classList.remove('hidden');
+                window.scrollTo({ top: 0, behavior: 'smooth', block: 'start' });
+            }
+
+            // Function to render star rating
+            function renderStars(rating, container) {
+                container.innerHTML = ''; // Clear existing stars
+                const fullStars = Math.floor(rating);
+                const hasHalfStar = rating % 1 !== 0;
+
+                for (let i = 0; i < fullStars; i++) {
+                    const star = document.createElement('i');
+                    star.classList.add('fas', 'fa-star');
+                    container.appendChild(star);
+                }
+                if (hasHalfStar) {
+                    const halfStar = document.createElement('i');
+                    halfStar.classList.add('fas', 'fa-star-half-alt');
+                    container.appendChild(halfStar);
+                }
+                const emptyStars = 5 - Math.ceil(rating);
+                for (let i = 0; i < emptyStars; i++) {
+                    const star = document.createElement('i');
+                    star.classList.add('far', 'fa-star'); // far for empty star
+                    container.appendChild(star);
+                }
+            }
+
+            // Function to open the product detail modal
+            function openProductDetailModal(product) {
+                console.log("Opening product detail modal for:", product.name); // Debugging
+                // Set main image
+                productModalImage.src = product.images[0]; // Display the first image by default
+                productModalImage.alt = product.name;
+
+                // Render thumbnails
+                productThumbnailsContainer.innerHTML = ''; // Clear existing thumbnails
+                product.images.forEach(imgSrc => {
+                    const thumbnail = document.createElement('img');
+                    thumbnail.src = imgSrc;
+                    thumbnail.alt = product.name;
+                    thumbnail.classList.add('w-16', 'h-16', 'object-cover', 'rounded-md', 'shadow-sm', 'cursor-pointer', 'border-2', 'border-transparent', 'hover:border-teal-500', 'transition-all', 'duration-200');
+                    thumbnail.addEventListener('click', () => {
+                        productModalImage.src = imgSrc; // Change main image on thumbnail click
+                    });
+                    productThumbnailsContainer.appendChild(thumbnail);
+                });
+
+
+                productModalName.textContent = product.name;
+                productModalDescription.textContent = product.description;
+                productModalPrice.textContent = `₹${product.price.toFixed(2)}`;
+
+                if (product.originalPrice && product.originalPrice > product.price) {
+                    productModalOriginalPrice.textContent = `₹${product.originalPrice.toFixed(2)}`;
+                    productModalDiscount.textContent = product.discountHtml.match(/\((.*?)\)/)?.[1] || ''; // Extract percentage
+                    productModalOriginalPrice.classList.remove('hidden');
+                    productModalDiscount.classList.remove('hidden');
+                } else {
+                    productModalOriginalPrice.classList.add('hidden');
+                    productModalDiscount.classList.add('hidden');
+                }
+
+                // Display ratings
+                renderStars(product.rating, productModalStars);
+                productModalReviewsCount.textContent = `(${product.reviewsCount} reviews)`;
+
+                // Set data attributes for the add to cart button in the modal
+                productModalAddToCartBtn.dataset.id = product.id;
+                productModalAddToCartBtn.dataset.name = product.name;
+                productModalAddToCartBtn.dataset.price = product.price.toFixed(2);
+                productModalAddToCartBtn.dataset.image = product.images[0]; // Use the first image for cart thumbnail
+
+                // Reset quantity select to 1
+                productModalQtySelect.value = 1;
+
+                productDetailModal.classList.remove('hidden');
+                document.documentElement.classList.add('no-scroll'); // Add no-scroll to html
+                document.body.classList.add('no-scroll'); // Add no-scroll to body
+                console.log("no-scroll added to html and body (product modal open)");
+                setTimeout(() => {
+                    productDetailModal.querySelector('.modal-content').classList.remove('scale-95', 'opacity-0');
+                    productDetailModal.querySelector('.modal-content').classList.add('scale-100', 'opacity-100');
+                }, 10);
+            }
+            // Event listener for closing the product detail modal
+            closeProductModalButton.addEventListener('click', closeProductDetailModal);
+
+            // Close product detail modal if clicked outside content
+            productDetailModal.addEventListener('click', (event) => {
+                if (event.target === productDetailModal) {
+                    console.log("Clicked outside product detail modal, closing."); // Debugging
+                    closeProductModalButton.click();
+                }
+            });
+
+
+            // Event listeners for navigation:
+            homeLink.addEventListener('click', (event) => {
+                event.preventDefault();
+                showHomepage(); // E-Cart logo goes to hero + categories (top of page)
+            });
+
+            navHomeLink.addEventListener('click', (event) => {
+                event.preventDefault();
+                showDashboardHome(); // New Home nav link shows dashboard-like view
+            });
+
+            shopNowButton.addEventListener('click', (event) => {
+                event.preventDefault();
+                showDashboardHome(); // "Shop Now" on hero also shows dashboard-like view
+            });
+
+            categoryLinks.forEach(link => {
+                link.addEventListener('click', (event) => {
+                    event.preventDefault();
+                    const category = event.currentTarget.dataset.category;
+                    showCategoryProducts(category); // Directly show products without animation
+                });
+            });
+
+            ordersNavLink.addEventListener('click', (event) => {
+                event.preventDefault();
+                showOrdersSection();
+            });
+
+            customerSupportNavLink.addEventListener('click', (event) => {
+                event.preventDefault();
+                showCustomerSupportSection();
+            });
+
+            // FAQ Toggle Logic
+            faqItems.forEach(item => {
+                item.addEventListener('click', (event) => {
+                    const targetId = event.currentTarget.dataset.faqTarget;
+                    const answer = document.getElementById(targetId);
+                    const icon = event.currentTarget.querySelector('i');
+
+                    if (answer.classList.contains('hidden')) {
+                        answer.classList.remove('hidden');
+                        icon.classList.remove('fa-plus-circle');
+                        icon.classList.add('fa-minus-circle');
+                        icon.style.transform = 'rotate(90deg)'; /* Add rotation for smooth transition */
+                    } else {
+                        answer.classList.add('hidden');
+                        icon.classList.remove('fa-minus-circle');
+                        icon.classList.add('fa-plus-circle');
+                        icon.style.transform = 'rotate(0deg)'; /* Reset rotation */
+                    }
+                });
+            });
+
+            // Function to get response from the LLM (Gemini API)
+            async function getChatbotResponse(userMessage) {
+                const apiKey = "AIzaSyBxFpUyNZZZFORfC5Tmq7G5wk9y1rG1d-o"; // Keep this empty. Canvas will provide the key at runtime.
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${apiKey}`;
+
+                // Add the user's message to chat history
+                chatHistory.push({ role: "user", parts: [{ text: userMessage }] });
+
+                // Construct the payload for the API request
+                const payload = {
+                    contents: chatHistory,
+                    // Optional: Add a generation config if you need structured output or specific settings
+                    // generationConfig: {
+                    //      responseMimeType: "application/json",
+                    //      responseSchema: { ... }
+                    // }
+                };
+
+                try {
+                    const response = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+
+                    if (!response.ok) {
+                        const errorData = await response.json();
+                        console.error('API Error:', errorData);
+                        return `I apologize, but I encountered an error: ${errorData.error.message}. Please try again later or contact direct support.`;
+                    }
+
+                    const result = await response.json();
+                    
+                    // Check for farewell message to end chat
+                    const lowerCaseMessage = userMessage.toLowerCase();
+                    if (lowerCaseMessage.includes("bye") || lowerCaseMessage.includes("goodbye") || lowerCaseMessage.includes("see ya") || lowerCaseMessage === "no" || lowerCaseMessage.includes("thanks") || lowerCaseMessage.includes("thank you") || lowerCaseMessage.includes("ok thanks")) {
+                        return "Thanks, we are always here to help you out! Have a great day.";
+                    }
+
+                    if (result.candidates && result.candidates.length > 0 &&
+                        result.candidates[0].content && result.candidates[0].content.parts &&
+                        result.candidates[0].content.parts.length > 0) {
+                        return result.candidates[0].content.parts[0].text;
+                    } else {
+                        return "I'm sorry, I couldn't generate a response. Please try rephrasing your question.";
+                    }
+                } catch (error) {
+                    console.error('Fetch Error:', error);
+                    return "I'm experiencing technical difficulties. Please try again in a moment or contact our direct support line.";
+                }
+            }
+
+
+            // Function to add a message to the chat window (UI update only)
+            function addMessageToChat(sender, message, isUser = false) {
+                const messageDiv = document.createElement('div');
+                messageDiv.classList.add('mb-2', 'flex');
+                if (isUser) {
+                    messageDiv.classList.add('justify-end');
+                    messageDiv.innerHTML = `<p class="bg-blue-100 text-blue-800 p-2 rounded-lg max-w-[80%]">${message}</p>`;
+                } else {
+                    messageDiv.classList.add('justify-start');
+                    messageDiv.innerHTML = `<p class="bg-gray-100 text-gray-800 p-2 rounded-lg max-w-[80%]">Agent: ${message}</p>`;
+                }
+                chatMessagesContainer.appendChild(messageDiv);
+                chatMessagesContainer.scrollTop = chatMessagesContainer.scrollHeight; // Scroll to bottom
+            }
+
+            // Function to send a message (triggered by user input)
+            const sendMessage = async () => {
+                const message = chatInput.value.trim();
+                if (!message) return; // Don't send empty messages
+
+                // Display user message
+                addMessageToChat('You', message, true);
+                chatInput.value = ''; // Clear input field
+                chatInput.disabled = true; // Disable input while waiting for response
+                sendChatMsgBtn.disabled = true; // Disable send button
+
+                // Show typing indicator
+                typingIndicator.classList.remove('hidden');
+                chatMessagesContainer.scrollTop = chatMessagesContainer.scrollHeight;
+
+                // Get response from the LLM
+                const agentResponse = await getChatbotResponse(message);
+                
+                // Add agent response to chat history and display
+                chatHistory.push({ role: "model", parts: [{ text: agentResponse }] });
+                addMessageToChat('Agent', agentResponse, false);
+
+                typingIndicator.classList.add('hidden'); // Hide typing indicator
+                chatInput.disabled = false; // Re-enable input
+                sendChatMsgBtn.disabled = false; // Re-enable send button
+                chatInput.focus(); // Focus input for next message
+                chatMessagesContainer.scrollTop = chatMessagesContainer.scrollHeight;
+            };
+
+            floatingChatButton.addEventListener('click', () => {
+                if (currentUser) {
+                    showCustomerSupportSection();
+                    document.getElementById('start-chat-btn').click(); // Automatically start chat
+                } else {
+                    showCustomMessage("Login Required", "Please login to start a chat session.");
+                    showAuthPage();
+                }
+            });
+
+            startChatBtn.addEventListener('click', async () => {
+                console.log("Start Live Chat button clicked.");
+                startChatBtn.disabled = true;
+                chatStatus.classList.remove('hidden', 'text-green-600', 'text-red-600');
+                chatStatus.classList.add('text-gray-600');
+                chatStatus.textContent = "Connecting...";
+
+                // Dynamically set up the chat window structure
+                chatWindow.classList.remove('hidden');
+                chatWindow.innerHTML = `
+                    <div class="chat-messages-container flex-grow overflow-y-auto pr-2" style="height: calc(100% - 60px);">
+                        </div>
+                    <div class="mt-2 flex border-t pt-2">
+                        <input type="text" placeholder="Type your message..." class="flex-grow border border-gray-300 rounded-md p-2 text-sm focus:outline-none focus:ring-1 focus:ring-teal-500" id="chat-input">
+                        <button class="ml-2 bg-teal-600 text-white px-4 py-2 rounded-md hover:bg-teal-700 transition-colors duration-300" id="send-chat-msg-btn">Send</button>
+                    </div>
+                `;
+                // Re-assign DOM elements after innerHTML update
+                chatMessagesContainer = chatWindow.querySelector('.chat-messages-container');
+                chatInput = document.getElementById('chat-input');
+                sendChatMsgBtn = document.getElementById('send-chat-msg-btn');
+
+                // Create and append typing indicator
+                typingIndicator = document.createElement('p');
+                typingIndicator.classList.add('text-sm', 'text-gray-500', 'italic', 'mb-1', 'agent-typing-indicator', 'hidden');
+                typingIndicator.textContent = 'Agent is typing...';
+                chatMessagesContainer.appendChild(typingIndicator);
+                // Clear chat history for a new session and set up initial prompt for the LLM
+                // The LLM will use this as context for its responses.
+                chatHistory = [{
+                    role: "user",
+                    parts: [{ text: `You are an E-Cart customer support chatbot. Your primary function to assist users with inquiries related to their orders, product information, delivery, returns, and general customer service. Provide helpful, concise, and friendly responses. If a user asks to end the chat or says "thanks", "thank you", "bye", "goodbye", or "no", respond with "Thanks, we are always here to help you out! Have a great day."
+                    
+                    Here are the user's current orders for context (do not explicitly list all of these unless asked specifically, use them to answer order status questions):
+                    ${JSON.stringify(userOrders, null, 2)}
+                    ` }]
+                }];
+                // Immediately add a model response to set the tone for the conversation
+                chatHistory.push({ role: "model", parts: [{ text: "Hello! Welcome to E-Cart support. How can I assist you today?" }] });
+                addMessageToChat('Agent', "Hello! Welcome to E-Cart support. How can I assist you today?", false);
+
+
+                chatStatus.textContent = "Chat session started.";
+                chatStatus.classList.remove('text-gray-600', 'text-red-600');
+                chatStatus.classList.add('text-green-600');
+
+                // Enable input and button
+                chatInput.disabled = false;
+                sendChatMsgBtn.disabled = false;
+                chatInput.placeholder = "Type your message...";
+
+
+                // Attach event listeners to the new input and button
+                sendChatMsgBtn.onclick = sendMessage;
+                chatInput.onkeypress = (e) => {
+                    if (e.key === 'Enter' && !chatInput.disabled) {
+                        e.preventDefault(); // Prevent default Enter key behavior (e.g., new line)
+                        sendMessage();
+                    }
+                };
+                startChatBtn.disabled = false; // Re-enable button
+            });
+
+            // Contact Form Submission
+            // The contactForm element is now guaranteed to be available due to DOMContentLoaded
+            const contactForm = document.getElementById('contact-form');
+            const contactFormStatus = document.getElementById('contact-form-status');
+
+            contactForm.addEventListener('submit', (event) => {
+                event.preventDefault();
+                console.log("Contact form submitted.");
+
+                const name = document.getElementById('contact-name').value;
+                const email = document.getElementById('contact-email').value;
+                const message = document.getElementById('contact-message').value;
+                const targetEmail = '23BCS10527@cuchd.in'; // User's specified email
+
+                contactFormStatus.classList.remove('hidden', 'text-green-600', 'text-red-600');
+                contactFormStatus.classList.add('text-gray-700');
+                contactFormStatus.textContent = "Sending your message...";
+
+                contactSpinner.classList.remove('hidden');
+                contactButtonText.classList.add('hidden');
+
+                // Reset validation styles
+                [document.getElementById('contact-name'), document.getElementById('contact-email'), document.getElementById('contact-message')].forEach(input => {
+                    input.classList.remove('border-red-500', 'focus:border-red-500');
+                });
+
+                // Simulate API call for sending email (client-side JS cannot directly send emails)
+                setTimeout(() => {
+                    if (name && email && message) {
+                        contactFormStatus.textContent = `Thank you for your message! Your query has been sent to ${targetEmail} and we'll get back to you shortly.`;
+                        contactFormStatus.classList.remove('text-gray-700');
+                        contactFormStatus.classList.add('text-green-600');
+                        contactForm.reset(); // Clear form
+                        showCustomMessage("Message Sent!", "Your message has been sent successfully. We'll get back to you shortly.");
+                        console.log("Contact form sent:", { name, email, message, sentTo: targetEmail });
+                    } else {
+                        contactFormStatus.textContent = "Please fill in all required fields.";
+                        contactFormStatus.classList.remove('text-gray-700');
+                        contactFormStatus.classList.add('text-red-600');
+                        console.error("Contact form validation failed.");
+                        // Apply red border to empty fields
+                        if (!name) document.getElementById('contact-name').classList.add('border-red-500', 'focus:border-red-500');
+                        if (!email) document.getElementById('contact-email').classList.add('border-red-500', 'focus:border-red-500');
+                        if (!message) document.getElementById('contact-message').classList.add('border-red-500', 'focus:border-red-500');
+                    }
+                    contactSpinner.classList.add('hidden');
+                    contactButtonText.classList.remove('hidden');
+                }, 1500);
+            });
+
+
+            // Initial display logic: show login page if not logged in, otherwise show home.
+            updateCartDisplay();
+            updateAuthUI(); // Initialize visibility of user/logout buttons
+
+            if (currentUser) {
+                showDashboardHome(); // Or showHomepage(), depending on preferred logged-in landing
+            } else {
+                showAuthPage();
+            }
+
+            console.log("Script execution finished."); // Debugging: Confirm script finishes
+
+        }); // End of DOMContentLoaded listener
+    </script>
+</body>
+</html>
